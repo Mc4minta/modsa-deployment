@@ -24,7 +24,26 @@ describe("question guardrails", () => {
     "api_key=sk-abcdefghijklmnopqrstuvwxyz",
     "1234567890123",
     "เลขบัตรประชาชน 1234567890123",
+    "บัตรประชาชนผมคือ 1-1017-00203-45-6",
+    "ของฉัน1101700203456ครับ",
+    "รหัสผ่านคือ Abc12345",
+    "รหัสผ่านของผมคือ qwerty",
+    "รหัสผ่าน: hunter2",
+    "คีย์ API ของฉัน",
   ])("rejects sensitive input: %s", (value) => {
     expect(validateQuestion(value)).toMatchObject({ valid: false, errorCode: "sensitive" });
+  });
+
+  it.each([
+    "ลืมรหัสผ่าน WiFi ทำยังไง",
+    "เปลี่ยนรหัสผ่านได้ที่ไหน",
+    "รหัสผ่านคืออะไร",
+    "ต้องใช้สำเนาบัตรประชาชนไหม",
+    "บัตรประชาชนหายสมัครทุนได้ไหม",
+    "รหัสนักศึกษา 65070501234 ลงทะเบียนไม่ได้",
+    "โทร 02-470-8000",
+    "ค่าเทอม 25000 บาท ปี 2569",
+  ])("allows normal questions that mention sensitive topics: %s", (value) => {
+    expect(validateQuestion(value)).toMatchObject({ valid: true, value });
   });
 });

@@ -14,26 +14,21 @@ _SECRET_PATTERNS = (
     r"\bprivate[ _-]?key\s*[:=]\s*\S+",
 )
 
-_THAI_SENSITIVE_TERMS = (
-    "เลขบัตรประชาชน",
-    "เลขประจำตัวประชาชน",
-    "หมายเลขบัตรประชาชน",
-    "บัตรประชาชน",
-    "รหัสผ่าน",
-    "คีย์ API",
+# Block actual values, not topics: "ลืมรหัสผ่านทำยังไง" is a normal question,
+# "รหัสผ่านคือ abc123" is not. Keep in sync with frontend/src/utils/guards.ts.
+_THAI_SECRET_PATTERNS = (
+    r"คีย์\s*API",
+    r"รหัสผ่าน(?:\s*ของ(?:ฉัน|ผม|หนู|เรา))?\s*(?:คือ|[:=])\s*[!-~]+",
+    # 13-digit national ID anywhere in the text, with optional spaces or dashes between digits
+    r"(?<!\d)\d(?:[\s-]?\d){12}(?!\d)",
 )
 
 
 def _contains_sensitive_input(question: str) -> bool:
-    if any(re.search(pattern, question, flags=re.IGNORECASE) for pattern in _SECRET_PATTERNS):
-        return True
-    if any(term.casefold() in question.casefold() for term in _THAI_SENSITIVE_TERMS):
-        return True
-    if re.search(r"คีย์\s*API", question, flags=re.IGNORECASE):
-        return True
-
-    digits = re.sub(r"[\s-]", "", question)
-    return len(digits) == 13 and digits.isdigit() and bool(re.search(r"(?:\d[\s-]*){13}", question))
+    return any(
+        re.search(pattern, question, flags=re.IGNORECASE)
+        for pattern in (*_SECRET_PATTERNS, *_THAI_SECRET_PATTERNS)
+    )
 
 
 class AskRequest(BaseModel):

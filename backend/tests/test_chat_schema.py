@@ -22,10 +22,30 @@ class AskRequestTests(unittest.TestCase):
             "api_key=sk-test-value-that-is-long-enough",
             "เลขบัตรประชาชน 1101700203456",
             "1101700203456",
+            "บัตรประชาชนผมคือ 1-1017-00203-45-6",
+            "ของฉัน1101700203456ครับ",
+            "รหัสผ่านคือ Abc12345",
+            "รหัสผ่านของผมคือ qwerty",
+            "รหัสผ่าน: hunter2",
+            "คีย์ API ของฉัน",
         ):
             with self.subTest(question=question):
                 with self.assertRaises(ValidationError):
                     AskRequest(question=question)
+
+    def test_allows_normal_questions_that_mention_sensitive_topics(self):
+        for question in (
+            "ลืมรหัสผ่าน WiFi ทำยังไง",
+            "เปลี่ยนรหัสผ่านได้ที่ไหน",
+            "รหัสผ่านคืออะไร",
+            "ต้องใช้สำเนาบัตรประชาชนไหม",
+            "บัตรประชาชนหายสมัครทุนได้ไหม",
+            "รหัสนักศึกษา 65070501234 ลงทะเบียนไม่ได้",
+            "โทร 02-470-8000",
+            "ค่าเทอม 25000 บาท ปี 2569",
+        ):
+            with self.subTest(question=question):
+                self.assertEqual(AskRequest(question=question).question, question)
 
     def test_rejects_attachment_fields(self):
         with self.assertRaises(ValidationError):
