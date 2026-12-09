@@ -70,6 +70,10 @@ class Settings(BaseSettings):
         alias="RETRIEVAL_MIN_RELEVANCE",
     )
 
+    # Optional free text added to the prompt next to today's date, e.g.
+    # "Current term: 1/2569 (Aug-Dec 2026). Next term: 2/2569." Update it each term.
+    academic_term_note: str = Field(default="", alias="ACADEMIC_TERM_NOTE")
+
     app_host: str = Field(default="127.0.0.1", alias="APP_HOST")
     app_port: int = Field(default=8000, alias="APP_PORT")
     cors_origins: str = Field(

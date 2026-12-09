@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timedelta, timezone
 
 from langchain_core.messages import (
     SystemMessage,
@@ -150,6 +151,28 @@ def source_summary(docs):
 
 
 
+THAILAND_TZ = timezone(timedelta(hours=7))  # no daylight saving
+
+
+def build_date_context(settings, now=None):
+    """Today's date (CE and Buddhist Era) plus the optional configured term note."""
+
+    today = (now or datetime.now(THAILAND_TZ)).date()
+
+    lines = [
+        f"Today's date is {today.isoformat()} "
+        f"(Buddhist Era year {today.year + 543})."
+    ]
+
+    term_note = settings.academic_term_note.strip()
+
+    if term_note:
+        lines.append(term_note)
+
+    return "\n".join(lines)
+
+
+
 def answer_question(settings, question):
 
 
@@ -172,7 +195,8 @@ def answer_question(settings, question):
 
 
     prompt = SYSTEM_PROMPT.format(
-        context=context
+        context=context,
+        date_context=build_date_context(settings),
     )
 
 
