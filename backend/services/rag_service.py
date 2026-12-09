@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timedelta, timezone
 
 from langchain_core.messages import (
@@ -9,7 +10,7 @@ from langchain_core.messages import (
 logger = logging.getLogger(__name__)
 
 from core.llm import build_llm
-from core.vectorstore import get_vector_store
+from core.vectorstore import get_known_doc_ids, get_vector_store
 
 from prompts.rag_prompt import SYSTEM_PROMPT, escape_retrieved_context
 
@@ -58,19 +59,37 @@ def cosine_from_l2_distance(distance):
 
 
 
-def retrieve_documents(settings, question):
+def retrieve_documents(settings, question, pinned_doc_ids=()):
     """Top-k chunks, or [] when even the best one is not relevant enough.
+
+    With pinned_doc_ids (the documents the previous answer used) half of the
+    slots are searched only inside those documents and the rest outside them,
+    so a vague follow-up stays on topic while a change of subject can still
+    find its own documents.
 
     Gating is on the best chunk's cosine similarity only; the other chunks
     are kept as they were so answers that need several documents still work.
     """
 
     vector_store = get_vector_store(settings)
+    k = settings.retrieval_k
+    scored = []
 
-    scored = vector_store.similarity_search_with_score(
-        question,
-        k=settings.retrieval_k,
-    )
+    if pinned_doc_ids and k >= 2:
+        pinned = list(pinned_doc_ids)
+        scored = vector_store.similarity_search_with_score(
+            question,
+            k=k // 2,
+            filter={"doc_id": {"$in": pinned}},
+        )
+        scored += vector_store.similarity_search_with_score(
+            question,
+            k=k - len(scored),
+            filter={"doc_id": {"$nin": pinned}},
+        )
+        scored.sort(key=lambda item: item[1])
+    else:
+        scored = vector_store.similarity_search_with_score(question, k=k)
 
     if not scored:
         return []
@@ -180,6 +199,53 @@ def source_summary(docs):
 
 
 
+_SOURCES_LINE = re.compile(
+    r"^\W*SOURCES\s*:\s*(none|[\[\]\d\s,]+?)\W*$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
+
+
+def split_sources_line(answer, passage_count):
+    """Remove the model's "SOURCES: 1,3" line from the answer.
+
+    Returns (answer, cited) where cited is the 1-based passage numbers the
+    model says it used, [] for "SOURCES: none", or None when the line is
+    missing or unusable (then callers keep today's behaviour).
+    """
+
+    matches = list(_SOURCES_LINE.finditer(answer))
+
+    if not matches:
+        return answer.strip(), None
+
+    clean = _SOURCES_LINE.sub("", answer).strip()
+    value = matches[-1].group(1).strip().lower()
+
+    if value == "none":
+        return clean, []
+
+    cited = [
+        number
+        for number in dict.fromkeys(int(n) for n in re.findall(r"\d+", value))
+        if 1 <= number <= passage_count
+    ]
+
+    return clean, cited or None
+
+
+
+def known_pinned_doc_ids(settings, pinned_doc_ids):
+    """Keep only doc_ids that exist in the collection (drops forged values)."""
+
+    if not pinned_doc_ids:
+        return []
+
+    known = get_known_doc_ids(settings)
+
+    return [doc_id for doc_id in dict.fromkeys(pinned_doc_ids) if doc_id in known]
+
+
+
 THAILAND_TZ = timezone(timedelta(hours=7))  # no daylight saving
 
 
@@ -202,12 +268,13 @@ def build_date_context(settings, now=None):
 
 
 
-def answer_question(settings, question):
+def answer_question(settings, question, pinned_doc_ids=()):
 
 
     docs = retrieve_documents(
         settings,
-        question
+        question,
+        known_pinned_doc_ids(settings, pinned_doc_ids),
     )
 
 
@@ -215,7 +282,8 @@ def answer_question(settings, question):
 
         return {
             "answer": no_verified_info_response(question),
-            "sources": []
+            "sources": [],
+            "doc_ids": [],
         }
 
 
@@ -244,7 +312,7 @@ def answer_question(settings, question):
         ]
     )
 
-    answer = response.content
+    answer, cited = split_sources_line(response.content or "", len(docs))
     if not answer:
         response_metadata = getattr(response, "response_metadata", {})
         finish_reason = response_metadata.get("finish_reason")
@@ -254,7 +322,25 @@ def answer_question(settings, question):
         )
         answer = no_verified_info_response(question)
 
+    if cited is None:
+        # The model did not say which passages it used: show every retrieved
+        # source as before, and pin nothing for the next turn.
+        used_docs, doc_ids = docs, []
+    else:
+        used_docs = [docs[number - 1] for number in cited]
+        doc_ids = list(dict.fromkeys(
+            doc.metadata["doc_id"] for doc in used_docs if doc.metadata.get("doc_id")
+        ))
+
+    logger.info(
+        "answer cited=%s used_docs=%d pinned_in=%d",
+        "missing" if cited is None else cited,
+        len(used_docs),
+        len(pinned_doc_ids),
+    )
+
     return {
         "answer": answer,
-        "sources": source_summary(docs)
+        "sources": source_summary(used_docs),
+        "doc_ids": doc_ids,
     }

@@ -1,9 +1,12 @@
 import re
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 MAX_QUESTION_LENGTH = 1500
+MAX_PINNED_DOC_IDS = 10
+MAX_DOC_ID_LENGTH = 200
 
 _SECRET_PATTERNS = (
     r"\b(?:password|passwd|pwd)\s*[:=]\s*\S+",
@@ -35,6 +38,13 @@ class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=MAX_QUESTION_LENGTH)
+    # doc_ids the previous answer used, sent back so a follow-up such as
+    # "แล้วสมัครยังไง" is searched in the same documents. Unknown ids are
+    # ignored by the service, so a forged value cannot reach the prompt.
+    pinned_doc_ids: list[Annotated[str, Field(max_length=MAX_DOC_ID_LENGTH)]] = Field(
+        default_factory=list,
+        max_length=MAX_PINNED_DOC_IDS,
+    )
 
     @field_validator("question", mode="before")
     @classmethod
@@ -56,3 +66,5 @@ class AskRequest(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     sources: list[dict[str, object]]
+    # doc_ids the answer actually used; empty when the model did not say.
+    doc_ids: list[str] = Field(default_factory=list)

@@ -5,6 +5,7 @@ from core.embeddings import build_embeddings
 
 
 _vector_store: Chroma | None = None
+_known_doc_ids: frozenset[str] | None = None
 
 
 def get_vector_store(settings: Settings) -> Chroma:
@@ -24,11 +25,30 @@ def get_vector_store(settings: Settings) -> Chroma:
     return _vector_store
 
 
+def get_known_doc_ids(settings: Settings) -> frozenset[str]:
+    """Every doc_id in the collection, loaded once. Used to ignore doc_ids a
+    client sends back that do not exist (see AskRequest.pinned_doc_ids)."""
+
+    global _known_doc_ids
+
+    if _known_doc_ids is None:
+        metadatas = get_vector_store(settings).get(include=["metadatas"])["metadatas"]
+        doc_ids = frozenset(
+            meta["doc_id"] for meta in metadatas if meta and meta.get("doc_id")
+        )
+        if not doc_ids:
+            return doc_ids  # empty collection: do not cache, ingest may still be running
+        _known_doc_ids = doc_ids
+
+    return _known_doc_ids
+
+
 def reset_vector_store_cache() -> None:
     """Drop the cached Chroma instance. Must be called after the
     underlying collection is deleted/recreated out-of-band (see
     services.ingestion_service.reset_collection), otherwise the cached
     client keeps pointing at a collection that no longer exists."""
 
-    global _vector_store
+    global _vector_store, _known_doc_ids
     _vector_store = None
+    _known_doc_ids = None

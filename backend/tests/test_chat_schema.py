@@ -47,6 +47,19 @@ class AskRequestTests(unittest.TestCase):
             with self.subTest(question=question):
                 self.assertEqual(AskRequest(question=question).question, question)
 
+    def test_pinned_doc_ids_default_to_empty(self):
+        self.assertEqual(AskRequest(question="hello").pinned_doc_ids, [])
+
+    def test_accepts_pinned_doc_ids(self):
+        request = AskRequest(question="hello", pinned_doc_ids=["a", "b"])
+        self.assertEqual(request.pinned_doc_ids, ["a", "b"])
+
+    def test_rejects_too_many_or_too_long_pinned_doc_ids(self):
+        for ids in (["x"] * 11, ["x" * 201], [1], "abc"):
+            with self.subTest(ids=ids):
+                with self.assertRaises(ValidationError):
+                    AskRequest(question="hello", pinned_doc_ids=ids)
+
     def test_rejects_attachment_fields(self):
         with self.assertRaises(ValidationError):
             AskRequest(question="hello", attachments=[])

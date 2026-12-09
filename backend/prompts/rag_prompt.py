@@ -347,4 +347,11 @@ without misleading them about their actual situation.
 <retrieved_context>
 {context}
 </retrieved_context>
+
+After your answer, add one final line in exactly this form:
+SOURCES: 1,3
+List only the numbers of the retrieved passages you actually used
+to write the answer. If you used none, write SOURCES: none
+This line is removed before the user sees the answer; never mention it
+anywhere else in the answer.
 """
