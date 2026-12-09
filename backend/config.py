@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=1000, alias="CHUNK_SIZE")
     chunk_overlap: int = Field(default=150, alias="CHUNK_OVERLAP")
     retrieval_k: int = Field(default=4, alias="RETRIEVAL_K")
+    # "hybrid" = dense + BM25 (core/hybrid.py), falls back to dense if it cannot be
+    # built; "dense" = Chroma similarity search only.
+    retrieval_mode: Literal["dense", "hybrid"] = Field(default="hybrid", alias="RETRIEVAL_MODE")
+    # Weight of the dense score in the fused score; 1 = dense only, 0 = BM25 only.
+    hybrid_alpha: float = Field(default=0.7, ge=0, le=1, alias="HYBRID_ALPHA")
     # Minimum cosine similarity of the best retrieved chunk; below it the bot
     # answers "no verified information" without calling the LLM. Measured on the
     # 100-question sheet: valid questions score 0.52-0.80, off-topic 0.42-0.70,

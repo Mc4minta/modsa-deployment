@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from core.hybrid import HybridResult
 from services import rag_service
 
 
@@ -17,7 +18,7 @@ class RagServiceTests(unittest.TestCase):
             content="",
             response_metadata={"finish_reason": "length"},
         )
-        settings = SimpleNamespace(retrieval_k=4, academic_term_note="")
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=4, academic_term_note="")
 
         with (
             patch.object(rag_service, "retrieve_documents", return_value=[document]),
@@ -33,7 +34,7 @@ class RagServiceTests(unittest.TestCase):
 
     def test_system_prompt_contains_today_and_term_note(self):
         document = SimpleNamespace(metadata={"source": "handbook.pdf"}, page_content="Verified context")
-        settings = SimpleNamespace(retrieval_k=4, academic_term_note="Current term: 1/2569.")
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=4, academic_term_note="Current term: 1/2569.")
 
         with (
             patch.object(rag_service, "retrieve_documents", return_value=[document]),
@@ -65,30 +66,30 @@ class RetrieveDocumentsTests(unittest.TestCase):
 
     def test_returns_all_chunks_when_best_one_is_relevant(self):
         store, docs = self._store(0.70, 0.45, 0.30)
-        settings = SimpleNamespace(retrieval_k=3, retrieval_min_relevance=0.50)
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=3, retrieval_min_relevance=0.50)
         with patch.object(rag_service, "get_vector_store", return_value=store):
             self.assertEqual(rag_service.retrieve_documents(settings, "q"), docs)
 
     def test_returns_nothing_when_best_chunk_is_below_threshold(self):
         store, _ = self._store(0.49, 0.40)
-        settings = SimpleNamespace(retrieval_k=2, retrieval_min_relevance=0.50)
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=2, retrieval_min_relevance=0.50)
         with patch.object(rag_service, "get_vector_store", return_value=store):
             self.assertEqual(rag_service.retrieve_documents(settings, "q"), [])
 
     def test_zero_threshold_disables_gating(self):
         store, docs = self._store(0.10)
-        settings = SimpleNamespace(retrieval_k=1, retrieval_min_relevance=0.0)
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=1, retrieval_min_relevance=0.0)
         with patch.object(rag_service, "get_vector_store", return_value=store):
             self.assertEqual(rag_service.retrieve_documents(settings, "q"), docs)
 
     def test_empty_store_returns_nothing(self):
-        settings = SimpleNamespace(retrieval_k=4, retrieval_min_relevance=0.50)
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=4, retrieval_min_relevance=0.50)
         with patch.object(rag_service, "get_vector_store", return_value=self._store()[0]):
             self.assertEqual(rag_service.retrieve_documents(settings, "q"), [])
 
     def test_irrelevant_question_skips_llm_and_returns_no_sources(self):
         store, _ = self._store(0.40)
-        settings = SimpleNamespace(retrieval_k=1, retrieval_min_relevance=0.50, academic_term_note="")
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=1, retrieval_min_relevance=0.50, academic_term_note="")
         with (
             patch.object(rag_service, "get_vector_store", return_value=store),
             patch.object(rag_service, "build_llm") as build_llm,
@@ -135,7 +136,7 @@ class AnswerQuestionCitationTests(unittest.TestCase):
         ]
 
     def _answer(self, llm_text, pinned=()):
-        settings = SimpleNamespace(retrieval_k=3, academic_term_note="")
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=3, academic_term_note="")
         with (
             patch.object(rag_service, "retrieve_documents", return_value=self._docs()) as retrieve,
             patch.object(rag_service, "known_pinned_doc_ids", side_effect=lambda s, ids: list(ids)),
@@ -183,7 +184,7 @@ class PinnedRetrievalTests(unittest.TestCase):
             return [(SimpleNamespace(metadata={"doc_id": doc_id}, page_content=doc_id), d) for d, doc_id in rows]
 
     def _retrieve(self, store, pinned, k=4, min_relevance=0.0):
-        settings = SimpleNamespace(retrieval_k=k, retrieval_min_relevance=min_relevance)
+        settings = SimpleNamespace(retrieval_mode="dense", retrieval_k=k, retrieval_min_relevance=min_relevance)
         with patch.object(rag_service, "get_vector_store", return_value=store):
             return [doc.metadata["doc_id"] for doc in rag_service.retrieve_documents(settings, "q", pinned)]
 
@@ -222,6 +223,44 @@ class PinnedRetrievalTests(unittest.TestCase):
         with patch.object(rag_service, "get_known_doc_ids") as known:
             self.assertEqual(rag_service.known_pinned_doc_ids(settings, []), [])
             known.assert_not_called()
+
+
+class HybridRetrievalTests(unittest.TestCase):
+    settings = SimpleNamespace(retrieval_mode="hybrid", retrieval_k=4, retrieval_min_relevance=0.50)
+    docs = [SimpleNamespace(metadata={"doc_id": "d1"}, page_content="t1")]
+
+    @staticmethod
+    def _index(best_cosine, docs):
+        index = SimpleNamespace(calls=[])
+
+        def search(question, k, pinned):
+            index.calls.append((question, k, list(pinned)))
+            return HybridResult(docs=docs, best_cosine=best_cosine)
+
+        index.search = search
+        return index
+
+    def test_uses_the_hybrid_index_with_k_and_pins(self):
+        index = self._index(0.70, self.docs)
+        with (
+            patch.object(rag_service, "get_hybrid_index", return_value=index),
+            patch.object(rag_service, "get_vector_store") as dense,
+        ):
+            self.assertEqual(rag_service.retrieve_documents(self.settings, "q", ["d9"]), self.docs)
+        self.assertEqual(index.calls, [("q", 4, ["d9"])])
+        dense.assert_not_called()
+
+    def test_gate_uses_the_raw_cosine(self):
+        with patch.object(rag_service, "get_hybrid_index", return_value=self._index(0.49, self.docs)):
+            self.assertEqual(rag_service.retrieve_documents(self.settings, "q"), [])
+
+    def test_falls_back_to_dense_search_when_there_is_no_index(self):
+        store = SimpleNamespace(similarity_search_with_score=lambda question, k: [(self.docs[0], 0.6)])  # cosine 0.7
+        with (
+            patch.object(rag_service, "get_hybrid_index", return_value=None),
+            patch.object(rag_service, "get_vector_store", return_value=store),
+        ):
+            self.assertEqual(rag_service.retrieve_documents(self.settings, "q"), self.docs)
 
 
 class BuildDateContextTests(unittest.TestCase):

@@ -10,6 +10,7 @@ from langchain_core.messages import (
 logger = logging.getLogger(__name__)
 
 from core.llm import build_llm
+from core.hybrid import get_hybrid_index
 from core.vectorstore import get_known_doc_ids, get_vector_store
 
 from prompts.rag_prompt import SYSTEM_PROMPT, escape_retrieved_context
@@ -59,21 +60,15 @@ def cosine_from_l2_distance(distance):
 
 
 
-def retrieve_documents(settings, question, pinned_doc_ids=()):
-    """Top-k chunks, or [] when even the best one is not relevant enough.
+def dense_search(settings, question, pinned_doc_ids):
+    """(chunks, best cosine) from Chroma's similarity search; ([], None) if empty.
 
-    With pinned_doc_ids (the documents the previous answer used) half of the
-    slots are searched only inside those documents and the rest outside them,
-    so a vague follow-up stays on topic while a change of subject can still
-    find its own documents.
-
-    Gating is on the best chunk's cosine similarity only; the other chunks
-    are kept as they were so answers that need several documents still work.
+    With pinned_doc_ids half of the slots are searched only inside those
+    documents ($in) and the rest outside them ($nin).
     """
 
     vector_store = get_vector_store(settings)
     k = settings.retrieval_k
-    scored = []
 
     if pinned_doc_ids and k >= 2:
         pinned = list(pinned_doc_ids)
@@ -92,13 +87,41 @@ def retrieve_documents(settings, question, pinned_doc_ids=()):
         scored = vector_store.similarity_search_with_score(question, k=k)
 
     if not scored:
+        return [], None
+
+    return [doc for doc, _ in scored], cosine_from_l2_distance(scored[0][1])
+
+
+
+def retrieve_documents(settings, question, pinned_doc_ids=()):
+    """Top-k chunks, or [] when even the best one is not relevant enough.
+
+    Hybrid search (dense + BM25, core/hybrid.py) when it is available, else
+    Chroma's dense search. With pinned_doc_ids (the documents the previous
+    answer used) half of the slots stay inside those documents, so a vague
+    follow-up stays on topic while a change of subject can still find its own.
+
+    Gating is on the best chunk's raw cosine similarity only; the other chunks
+    are kept so answers that need several documents still work.
+    """
+
+    index = get_hybrid_index(settings)
+
+    if index is not None:
+        result = index.search(question, settings.retrieval_k, pinned_doc_ids)
+        docs, best, mode = result.docs, result.best_cosine, "hybrid"
+    else:
+        docs, best = dense_search(settings, question, pinned_doc_ids)
+        mode = "dense"
+
+    if not docs:
         return []
 
-    best = cosine_from_l2_distance(scored[0][1])
     relevant = best >= settings.retrieval_min_relevance
 
     logger.info(
-        "retrieval best_cosine=%.3f min_relevance=%.2f relevant=%s",
+        "retrieval mode=%s best_cosine=%.3f min_relevance=%.2f relevant=%s",
+        mode,
         best,
         settings.retrieval_min_relevance,
         relevant,
@@ -107,7 +130,7 @@ def retrieve_documents(settings, question, pinned_doc_ids=()):
     if not relevant:
         return []
 
-    return [doc for doc, _ in scored]
+    return docs
 
 
 

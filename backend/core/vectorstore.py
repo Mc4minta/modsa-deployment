@@ -43,12 +43,26 @@ def get_known_doc_ids(settings: Settings) -> frozenset[str]:
     return _known_doc_ids
 
 
+def reset_derived_caches() -> None:
+    """Drop caches built from the collection's contents (known doc_ids, hybrid
+    index). Call after ingestion finishes and whenever the collection is replaced,
+    so nothing keeps serving a half-written or deleted collection."""
+
+    global _known_doc_ids
+    _known_doc_ids = None
+
+    # Imported here: core.hybrid imports this module.
+    from core.hybrid import reset_hybrid_index
+
+    reset_hybrid_index()
+
+
 def reset_vector_store_cache() -> None:
     """Drop the cached Chroma instance. Must be called after the
     underlying collection is deleted/recreated out-of-band (see
     services.ingestion_service.reset_collection), otherwise the cached
     client keeps pointing at a collection that no longer exists."""
 
-    global _vector_store, _known_doc_ids
+    global _vector_store
     _vector_store = None
-    _known_doc_ids = None
+    reset_derived_caches()

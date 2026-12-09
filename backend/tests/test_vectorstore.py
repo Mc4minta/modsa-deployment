@@ -44,3 +44,17 @@ class KnownDocIdsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ResetDerivedCachesTests(unittest.TestCase):
+    def test_reset_vector_store_cache_also_drops_the_hybrid_index_and_doc_ids(self):
+        from unittest.mock import patch
+
+        from core import vectorstore
+
+        vectorstore._known_doc_ids = frozenset({"d1"})
+        with patch("core.hybrid.reset_hybrid_index") as reset_index:
+            vectorstore.reset_vector_store_cache()
+        reset_index.assert_called_once()
+        self.assertIsNone(vectorstore._known_doc_ids)
+        self.assertIsNone(vectorstore._vector_store)
