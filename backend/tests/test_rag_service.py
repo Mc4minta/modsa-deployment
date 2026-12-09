@@ -48,6 +48,56 @@ class RagServiceTests(unittest.TestCase):
         self.assertIn("Verified context", system_message.content)
 
 
+class RetrieveDocumentsTests(unittest.TestCase):
+    @staticmethod
+    def _store(*cosines):
+        docs = [SimpleNamespace(metadata={"source": f"doc{i}"}, page_content=f"text{i}") for i in range(len(cosines))]
+        store = SimpleNamespace()
+        store.similarity_search_with_score = lambda question, k: [
+            (doc, 2 - 2 * cosine) for doc, cosine in zip(docs, cosines)  # squared l2 of unit vectors
+        ]
+        return store, docs
+
+    def test_cosine_from_l2_distance(self):
+        self.assertAlmostEqual(rag_service.cosine_from_l2_distance(0.0), 1.0)
+        self.assertAlmostEqual(rag_service.cosine_from_l2_distance(0.6), 0.7)
+        self.assertAlmostEqual(rag_service.cosine_from_l2_distance(2.0), 0.0)
+
+    def test_returns_all_chunks_when_best_one_is_relevant(self):
+        store, docs = self._store(0.70, 0.45, 0.30)
+        settings = SimpleNamespace(retrieval_k=3, retrieval_min_relevance=0.50)
+        with patch.object(rag_service, "get_vector_store", return_value=store):
+            self.assertEqual(rag_service.retrieve_documents(settings, "q"), docs)
+
+    def test_returns_nothing_when_best_chunk_is_below_threshold(self):
+        store, _ = self._store(0.49, 0.40)
+        settings = SimpleNamespace(retrieval_k=2, retrieval_min_relevance=0.50)
+        with patch.object(rag_service, "get_vector_store", return_value=store):
+            self.assertEqual(rag_service.retrieve_documents(settings, "q"), [])
+
+    def test_zero_threshold_disables_gating(self):
+        store, docs = self._store(0.10)
+        settings = SimpleNamespace(retrieval_k=1, retrieval_min_relevance=0.0)
+        with patch.object(rag_service, "get_vector_store", return_value=store):
+            self.assertEqual(rag_service.retrieve_documents(settings, "q"), docs)
+
+    def test_empty_store_returns_nothing(self):
+        settings = SimpleNamespace(retrieval_k=4, retrieval_min_relevance=0.50)
+        with patch.object(rag_service, "get_vector_store", return_value=self._store()[0]):
+            self.assertEqual(rag_service.retrieve_documents(settings, "q"), [])
+
+    def test_irrelevant_question_skips_llm_and_returns_no_sources(self):
+        store, _ = self._store(0.40)
+        settings = SimpleNamespace(retrieval_k=1, retrieval_min_relevance=0.50, academic_term_note="")
+        with (
+            patch.object(rag_service, "get_vector_store", return_value=store),
+            patch.object(rag_service, "build_llm") as build_llm,
+        ):
+            result = rag_service.answer_question(settings, "วันนี้อากาศเป็นยังไง")
+        build_llm.assert_not_called()
+        self.assertEqual(result, {"answer": rag_service.NO_VERIFIED_INFO_TH, "sources": []})
+
+
 class BuildDateContextTests(unittest.TestCase):
     NOW = datetime(2026, 12, 10, 23, 30, tzinfo=timezone.utc)  # already 11 Dec in Bangkok
 

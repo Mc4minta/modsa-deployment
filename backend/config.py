@@ -65,8 +65,14 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=1000, alias="CHUNK_SIZE")
     chunk_overlap: int = Field(default=150, alias="CHUNK_OVERLAP")
     retrieval_k: int = Field(default=4, alias="RETRIEVAL_K")
+    # Minimum cosine similarity of the best retrieved chunk; below it the bot
+    # answers "no verified information" without calling the LLM. Measured on the
+    # 100-question sheet: valid questions score 0.52-0.80, off-topic 0.42-0.70,
+    # so keep it low (0.50) to avoid refusing real questions. 0 disables it.
     retrieval_min_relevance: float = Field(
-        default=0.35,
+        default=0.50,
+        ge=0,
+        le=1,
         alias="RETRIEVAL_MIN_RELEVANCE",
     )
 

@@ -46,20 +46,49 @@ def no_verified_info_response(question):
 
 
 
+def cosine_from_l2_distance(distance):
+    """Cosine similarity from the distance Chroma returns.
+
+    The collection uses Chroma's default l2 space, which returns the squared
+    distance. For unit-length embeddings (bge-m3 via Ollama and the CPE
+    gateway both are) squared l2 = 2 - 2 * cosine.
+    """
+
+    return 1 - distance / 2
+
+
+
 def retrieve_documents(settings, question):
+    """Top-k chunks, or [] when even the best one is not relevant enough.
+
+    Gating is on the best chunk's cosine similarity only; the other chunks
+    are kept as they were so answers that need several documents still work.
+    """
 
     vector_store = get_vector_store(settings)
 
-    if hasattr(vector_store, "similarity_search"):
-        return vector_store.similarity_search(
-            question,
-            k=settings.retrieval_k,
-        )
-
-    retriever = vector_store.as_retriever(
-        search_kwargs={"k": settings.retrieval_k},
+    scored = vector_store.similarity_search_with_score(
+        question,
+        k=settings.retrieval_k,
     )
-    return retriever.invoke(question)
+
+    if not scored:
+        return []
+
+    best = cosine_from_l2_distance(scored[0][1])
+    relevant = best >= settings.retrieval_min_relevance
+
+    logger.info(
+        "retrieval best_cosine=%.3f min_relevance=%.2f relevant=%s",
+        best,
+        settings.retrieval_min_relevance,
+        relevant,
+    )
+
+    if not relevant:
+        return []
+
+    return [doc for doc, _ in scored]
 
 
 
