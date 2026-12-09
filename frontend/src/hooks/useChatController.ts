@@ -67,6 +67,7 @@ type ChatAction =
       messageId: string;
       answer: string;
       sources: Source[];
+      docIds: string[];
       timestamp: number;
     }
   | {
@@ -193,6 +194,7 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         role: "assistant",
         content: action.answer,
         sources: action.sources,
+        ...(action.docIds.length > 0 ? { docIds: action.docIds } : {}),
         timestamp: action.timestamp,
         status: "success",
       };
@@ -319,6 +321,15 @@ function deriveChatList(chatsById: Record<string, ChatRecord>): ChatListItem[] {
     .map(({ id, title, updatedAt, preview }) => ({ id, title, updatedAt, preview }));
 }
 
+/** doc_ids of the latest successful answer: the documents the next question should stay in. */
+export function lastDocIds(messages: Message[]): string[] {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    if (message.role === "assistant" && message.status === "success") return message.docIds ?? [];
+  }
+  return [];
+}
+
 function errorMessageFor(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.code === "VALIDATION") return error.message;
   return fallback;
@@ -405,6 +416,8 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
       const chatId = current.activeChatId;
       if (!trimmed || current.activeRequests[chatId] || requestRefs.current.has(chatId)) return false;
 
+      // Read before START_REQUEST adds the new messages.
+      const pinnedDocIds = lastDocIds(current.chatsById[chatId]?.messages ?? []);
       const requestId = generateId();
       const pendingMessageId = generateId();
       const userMessageId = generateId();
@@ -421,7 +434,7 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
       });
 
       try {
-        const data = await askQuestion(trimmed, { signal: controller.signal });
+        const data = await askQuestion(trimmed, { signal: controller.signal, pinnedDocIds });
         dispatch({
           type: "REQUEST_SUCCEEDED",
           requestId,
@@ -429,6 +442,7 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
           messageId: generateId(),
           answer: data.answer,
           sources: data.sources,
+          docIds: data.docIds,
           timestamp: Date.now(),
         });
         return true;

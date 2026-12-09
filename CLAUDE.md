@@ -62,7 +62,7 @@ Do not add `utils/`, `database/`, or `models/` unless clearly needed. Do not put
 | Method | Path | Body/headers | Response |
 |---|---|---|---|
 | GET | `/health` | — | `{status, ingestion}` |
-| POST | `/chat/ask` | `{"question": "..."}` | `{answer, sources}` |
+| POST | `/chat/ask` | `{"question": "...", "pinned_doc_ids": []}` (pins optional: doc_ids the previous answer used) | `{answer, sources, doc_ids}` |
 | POST | `/admin/reindex` | optional `X-Admin-Key` | ingest result dict |
 
 Startup lifespan in `main.py` runs `ingest_sources` (skips rebuild if source manifest fingerprint unchanged, unless `force=True`).

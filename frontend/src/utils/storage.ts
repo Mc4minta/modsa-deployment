@@ -56,6 +56,9 @@ function sanitizeMessage(message: unknown): Message | null {
     ...(typeof message.errorCode === "string"
       ? { errorCode: message.errorCode.slice(0, 80) }
       : {}),
+    ...(Array.isArray(message.docIds)
+      ? { docIds: message.docIds.filter((id): id is string => typeof id === "string" && id.length <= 200).slice(0, 10) }
+      : {}),
     ...(Array.isArray(message.sources)
       ? { sources: message.sources.map(sanitizeSource).filter((s): s is Source => s !== null).slice(0, 100) }
       : {}),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chatReducer, deriveChatList } from "../hooks/useChatController";
-import type { ChatRecord, Source } from "../types";
+import { chatReducer, deriveChatList, lastDocIds } from "../hooks/useChatController";
+import type { ChatRecord, Message, Source } from "../types";
 
 function stateWithChat(chatId = "chat-a") {
   return {
@@ -19,6 +19,44 @@ function stateWithChat(chatId = "chat-a") {
     storageError: null,
   };
 }
+
+describe("pinned documents for follow-up questions", () => {
+  const answer = (id: string, docIds?: string[], status: Message["status"] = "success"): Message => ({
+    id,
+    role: "assistant",
+    content: id,
+    timestamp: 1,
+    status,
+    ...(docIds ? { docIds } : {}),
+  });
+  const user = (id: string): Message => ({ id, role: "user", content: id, timestamp: 1, status: "success" });
+
+  it("stores doc_ids on the answer message only when there are some", () => {
+    const started = chatReducer(stateWithChat(), {
+      type: "START_REQUEST", requestId: "r", chatId: "chat-a", pendingMessageId: "p",
+      userMessageId: "u", text: "Q", timestamp: 2,
+    });
+    const succeed = (docIds: string[]) =>
+      chatReducer(started, {
+        type: "REQUEST_SUCCEEDED", requestId: "r", chatId: "chat-a", messageId: "a",
+        answer: "A", sources: [], docIds, timestamp: 3,
+      }).chatsById["chat-a"].messages[1];
+
+    expect(succeed(["d1", "d2"]).docIds).toEqual(["d1", "d2"]);
+    expect(succeed([])).not.toHaveProperty("docIds");
+  });
+
+  it("uses the doc_ids of the latest successful answer", () => {
+    expect(lastDocIds([])).toEqual([]);
+    expect(lastDocIds([user("q1"), answer("a1", ["d1"]), user("q2"), answer("a2", ["d2", "d3"]), user("q3")])).toEqual(["d2", "d3"]);
+  });
+
+  it("pins nothing after an answer without doc_ids, and skips failed or stopped answers", () => {
+    expect(lastDocIds([answer("a1", ["d1"]), user("q2"), answer("a2")])).toEqual([]);
+    expect(lastDocIds([answer("a1", ["d1"]), user("q2"), answer("e", undefined, "error")])).toEqual(["d1"]);
+    expect(lastDocIds([answer("a1", ["d1"]), user("q2"), answer("s", undefined, "stopped")])).toEqual(["d1"]);
+  });
+});
 
 describe("chat state ownership", () => {
   it("ignores a late result when request or chat identity does not match", () => {
@@ -39,6 +77,7 @@ describe("chat state ownership", () => {
       messageId: "answer-old",
       answer: "stale",
       sources: [],
+      docIds: [],
       timestamp: 3,
     });
     expect(stale).toBe(started);
@@ -50,6 +89,7 @@ describe("chat state ownership", () => {
       messageId: "answer-wrong-chat",
       answer: "wrong room",
       sources: [],
+      docIds: [],
       timestamp: 3,
     });
     expect(wrongChat).toBe(started);
@@ -74,6 +114,7 @@ describe("chat state ownership", () => {
       messageId: "answer-a",
       answer: "Answer A",
       sources: [{ title: "Handbook" }] as unknown as Source[],
+      docIds: [],
       timestamp: 3,
     });
 
@@ -198,6 +239,7 @@ describe("chat state ownership", () => {
       messageId: "answer-a",
       answer: "Answer A",
       sources: [],
+      docIds: [],
       timestamp: 3,
     });
 
@@ -227,6 +269,7 @@ describe("chat state ownership", () => {
       messageId: "answer-a",
       answer: "Answer A",
       sources: [],
+      docIds: [],
       timestamp: 3,
     });
     expect(resolved.unseenChatIds["chat-a"]).toBeUndefined();

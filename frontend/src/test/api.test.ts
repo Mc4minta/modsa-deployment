@@ -3,6 +3,7 @@ import {
   ApiError,
   askQuestion,
   normalizeChatResponse,
+  normalizeDocIds,
   normalizeSource,
 } from "../services/api";
 
@@ -57,6 +58,7 @@ describe("chat API contract", () => {
           id: "source-2",
         },
       ],
+      docIds: [],
     });
     expect(normalizeSource({ title: "", source: "" })).toBeNull();
   });
@@ -83,6 +85,27 @@ describe("chat API contract", () => {
         body: JSON.stringify({ question: "question" }),
       })
     );
+  });
+
+  it("keeps only valid, unique doc_ids and at most 10", () => {
+    expect(normalizeDocIds(undefined)).toEqual([]);
+    expect(normalizeDocIds("abc")).toEqual([]);
+    expect(normalizeDocIds(["a", "a", "", 3, null, "x".repeat(201), "b"])).toEqual(["a", "b"]);
+    expect(normalizeDocIds(Array.from({ length: 15 }, (_, i) => `d${i}`))).toHaveLength(10);
+    expect(normalizeChatResponse({ answer: "ok", sources: [], doc_ids: ["d1"] }).docIds).toEqual(["d1"]);
+  });
+
+  it("sends pinned_doc_ids only when there are some", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ answer: "ok", sources: [] })));
+
+    await askQuestion("แล้วสมัครยังไง", { pinnedDocIds: ["d1", "d2"] });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      question: "แล้วสมัครยังไง",
+      pinned_doc_ids: ["d1", "d2"],
+    });
+
+    await askQuestion("hello", { pinnedDocIds: [] });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ question: "hello" });
   });
 
   it("maps caller cancellation to ABORT and timeout to TIMEOUT", async () => {
