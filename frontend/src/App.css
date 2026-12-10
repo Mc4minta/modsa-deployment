@@ -199,6 +199,8 @@
 /* ---------- Chat panel ---------- */
 .chat-panel {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -495,6 +497,8 @@
 
 /* ---------- Welcome ---------- */
 .welcome-state {
+  flex: 1;
+  justify-content: center;
   width: 100%;
   max-width: var(--column);
   margin: 0 auto;
@@ -1419,4 +1423,37 @@
   min-height: var(--touch);
   border-radius: var(--radius-button);
   text-decoration: none;
+}
+
+/* ---------- Wide screens ---------- */
+@media (min-width: 1200px) {
+  .messages-container {
+    padding-top: 40px;
+    padding-bottom: 48px;
+    gap: 32px;
+  }
+
+  .welcome-state {
+    padding-bottom: 64px;
+  }
+
+  .welcome-title {
+    font-size: 2.25rem;
+  }
+
+  .welcome-subtitle {
+    font-size: 1.125rem;
+  }
+
+  .input-area {
+    padding-bottom: 24px;
+  }
+
+  .input-container {
+    box-shadow: 0 2px 12px rgba(17, 18, 20, 0.08);
+  }
+
+  :root[data-theme="dark"] .input-container {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  }
 }
