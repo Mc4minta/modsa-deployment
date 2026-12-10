@@ -175,7 +175,7 @@ Source: `git diff` of `origin/improve-chatbot` against its merge base `b1d1a01`,
 | Tests | New `test_hybrid.py`, `test_ingestion_service.py`, `test_vectorstore.py`; expanded `test_rag_service.py`. |
 | New dependencies | `numpy>=1.26`, `pythainlp>=5.4,<6`. |
 
-I did not run the `improve-chatbot` code or tests. **UNKNOWN:** whether it is deployed anywhere, and whether a merge into `dev` is planned (it is 18 commits behind `dev`, which changed frontend files; `git merge-tree --write-tree origin/dev origin/improve-chatbot` on 2026-12-11 reported no textual conflicts, which does not prove the merged app works).
+I did not run the `improve-chatbot` code or tests. **UNKNOWN:** whether it is deployed anywhere, and whether a merge into `dev` is planned (it is 21 commits behind `dev`, which changed frontend files; `git merge-tree --write-tree origin/dev origin/improve-chatbot` on 2026-12-11 reported no textual conflicts, which does not prove the merged app works).
 
 ## 5. API contract
 
@@ -380,10 +380,10 @@ State on 2026-12-11 (`git rev-list --count`, remote branches after `git fetch`):
 
 | Branch | Relation | What it holds |
 |---|---|---|
-| `main` | 0 ahead, 19 behind `dev` | Last merge: PR "Dev (#10)" (`5ed6544`). Merge commits are GitHub PR merges. |
-| `dev` | 19 ahead of `main` | Auth design handout (`b1d1a01`, 2026-11-23) plus 18 frontend and docs commits dated 2026-12-11 (`e6b1d1a` to `f2f7b52`): design tokens and font, About/FAQ/Privacy pages with react-router, chat polish, accessibility, orange/slate accents, UI-only login and admin screens, this bible and its update skill. Not yet in `main`. |
-| `improve-chatbot` | 7 ahead, 18 behind `dev` (merge base `b1d1a01`) | Hybrid retrieval, relevance gate, SOURCES line, pinned documents, date context (section 4.6). All seven commits are by Thanayot Monthichachat, dated 2026-12-10. |
-| `graph-rag` | 11 ahead, 23 behind `dev` (merge base `12d5b9e`) | GraphRAG pipeline in `graph/`, `backend/services/graph_service.py`, new data and evaluation files. Commits by PichamonM and Thanayot Monthichachat. Not reviewed in detail by this file's author. |
+| `main` | Equal to `dev` | On 2026-12-11 `dev` was promoted to `main` by a fast-forward push at the request of the repo owner (the commit that adds this row). Before that: 0 ahead, 22 behind `dev`; last merge was PR "Dev (#10)" (`5ed6544`). Merge commits are GitHub PR merges. |
+| `dev` | Equal to `main` | Auth design handout (`b1d1a01`, 2026-11-23) plus 21 frontend and docs commits dated 2026-12-11 (`e6b1d1a` onward): design tokens and font, About/FAQ/Privacy pages with react-router, chat polish, accessibility, orange/slate accents, UI-only login and admin screens, this bible and its update skill, the UI bible. |
+| `improve-chatbot` | 7 ahead, 21 behind `dev` (merge base `b1d1a01`) | Hybrid retrieval, relevance gate, SOURCES line, pinned documents, date context (section 4.6). All seven commits are by Thanayot Monthichachat, dated 2026-12-10. |
+| `graph-rag` | 11 ahead, 26 behind `dev` (merge base `12d5b9e`) | GraphRAG pipeline in `graph/`, `backend/services/graph_service.py`, new data and evaluation files. Commits by PichamonM and Thanayot Monthichachat. Not reviewed in detail by this file's author. |
 | `modsa-vm` | Mentioned in docs | Used for the Nov 2026 ngrok/Vercel work (`docs/FIXES_ROUND*_REPORT.md`). Not in the remote branch list on the day of reading. |
 | `archive/*` tags | Tags | `archive/dev`, `archive/modsa-vm`, `archive/v3`, `archive/v4` and others. Never delete them (`docs/auth-design.md` section 7). |
 
@@ -417,6 +417,7 @@ Only decisions recorded in the repo are listed. Dates are commit or document dat
 | 2026-12-10 | Relevance threshold 0.50 (on `improve-chatbot`): safe, not precise; off-topic only | `docs/retrieval-relevance-threshold.md` (on `improve-chatbot` only) |
 | 2026-12-11 | Frontend: self-hosted IBM Plex Sans Thai, CSS-variable design tokens, react-router pages | `frontend/README.md`, commits `e6b1d1a`, `b984926` |
 | 2026-12-11 | Drop yellow from the UI; use orange and slate for active, source and badge accents (the token `--highlight` stays defined, unused) | commit `70312a2`, `frontend/src/index.css` |
+| 2026-12-11 | Promote `dev` to `main` by fast-forward push (owner request, no PR). Production changes only when the VM runs `git pull` and rebuilds | `DEPLOYMENT.md` section 4, git history |
 | 2026-12-11 | Login, settings and admin screens are UI-only and built only with `VITE_PORTAL_MOCK=true`; no backend change and no real auth until a design is approved | commits `027aa90`, `f2f7b52`, `frontend/README.md` |
 
 Read the full reasoning in `docs/auth-design.md` (on `dev`) and `docs/retrieval-relevance-threshold.md` (on `improve-chatbot`). They are not copied here.
@@ -433,7 +434,7 @@ Status values: OPEN, BLOCKED, DESIGN ONLY, UNMERGED, STALE DOC.
 | Conversation memory | The API takes one question per call with no history. The branch `improve-chatbot` adds only document pinning for follow-ups, not memory. Status of a full memory feature: **UNKNOWN**. | `rag_service.py` on dev; `improve-chatbot` (the threshold doc refers to "F1 จำบทสนทนา") |
 | Streaming answers | No streaming exists (single JSON response). No design or branch found. **UNKNOWN** whether planned. | `api/chat.py`, `frontend/src/services/api.ts` |
 | UI rebrand | Done on `dev` for chat, About, FAQ and Privacy. Official logo and Student Affairs contact are missing. | `TODO(owner)` in `frontend/src`, `frontend/README.md` |
-| Login, saved-chat history, settings, admin, feedback buttons | UI-only mock for login, settings and admin exists behind a build flag. Backend `/portal`, real sign-in, `/c/:id` saved chats and feedback buttons do NOT exist. A UI design doc exists only as an untracked file `docs/ui-bible.md` on the author's checkout (not in Git). | `frontend/src/mock/`, `AppRoutes.tsx`, `docs/auth-design.md` |
+| Login, saved-chat history, settings, admin, feedback buttons | UI-only mock for login, settings and admin exists behind a build flag. Backend `/portal`, real sign-in, `/c/:id` saved chats and feedback buttons do NOT exist. The UI design (palette, pages, routes, build order) is in `docs/ui-bible.md`. | `frontend/src/mock/`, `AppRoutes.tsx`, `docs/auth-design.md` |
 | Hybrid retrieval, relevance gate, SOURCES line | UNMERGED (on `improve-chatbot`) | section 4.6 |
 | GraphRAG | UNMERGED (on `graph-rag`) | section 9 |
 | Pin dependency versions | OPEN | `DEPLOYMENT.md` section 14 |
@@ -619,5 +620,6 @@ Last verified: 2026-12-11 against `origin/dev` commit `f2f7b52b9354caf0bc2a75b31
 | `data/evaluation/README.md` | Evaluation dataset layout |
 | `.agents/skills/modsa-backend/SKILL.md` | Agent skill for backend work; refers to `backend_new/` (stale paths) |
 | `docs/retrieval-relevance-threshold.md` | Thai explanation of the 0.50 relevance threshold. **Only on branch `improve-chatbot`.** |
+| `docs/ui-bible.md` | UI design bible: brand colors, typography, pages and routes, planned `/portal` endpoints, build order. Its Vercel mentions are out of date (production is Nginx) |
 | `docs/PROJECT-BIBLE.md` | This file |
 | `.claude/skills/update-project-bible/SKILL.md` | Skill that refreshes this file from the repo |
