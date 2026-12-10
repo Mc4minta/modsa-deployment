@@ -1,6 +1,6 @@
 # MOD-SA Project Bible
 
-This is the single reference for the MOD-SA project: what it is, how it is built, how it runs, and what is still open. It describes `dev` at commit `be3bb04` (read on 2026-12-11).
+This is the single reference for the MOD-SA project: what it is, how it is built, how it runs, and what is still open. It describes `dev` at commit `f2f7b52` (read on 2026-12-11).
 
 Conventions in this file:
 
@@ -73,6 +73,7 @@ The repo is `Mc4minta/modsa-deployment` (`docs/auth-design.md` section 2). Activ
 | `scripts/` | `backup.sh`, `restore.sh`, `reindex.sh` (active); `test_rag.py`, `create_modsa_structure.py` (stale, section 11) | Mixed |
 | `docs/` | Guides, reports, design docs (index in section 15) | Mixed |
 | `.agents/skills/modsa-backend/SKILL.md` | Agent skill for backend work | Stale in parts (section 11) |
+| `.claude/skills/update-project-bible/SKILL.md` | Skill that refreshes `docs/PROJECT-BIBLE.md` | Active |
 | `render.yml` | Render.com fallback blueprint | Fallback, not used in production |
 | `run.bat` | Windows launcher for local backend + frontend dev servers | Active, local only |
 | `backend_old/` | Previous monolithic backend | Reference only. Not in the tree on `dev` (`CLAUDE.md`). Do not recreate. |
@@ -174,7 +175,7 @@ Source: `git diff` of `origin/improve-chatbot` against its merge base `b1d1a01`,
 | Tests | New `test_hybrid.py`, `test_ingestion_service.py`, `test_vectorstore.py`; expanded `test_rag_service.py`. |
 | New dependencies | `numpy>=1.26`, `pythainlp>=5.4,<6`. |
 
-I did not run the `improve-chatbot` code or tests. **UNKNOWN:** whether it is deployed anywhere, and whether a merge into `dev` is planned (it is 4 commits behind `dev`, which has frontend changes in the same files, so a conflict check is needed).
+I did not run the `improve-chatbot` code or tests. **UNKNOWN:** whether it is deployed anywhere, and whether a merge into `dev` is planned (it is 18 commits behind `dev`, which changed frontend files; `git merge-tree --write-tree origin/dev origin/improve-chatbot` on 2026-12-11 reported no textual conflicts, which does not prove the merged app works).
 
 ## 5. API contract
 
@@ -263,11 +264,12 @@ Folder map (`frontend/src/`):
 
 | Path | Role |
 |---|---|
-| `main.tsx` | Providers: ErrorBoundary > ThemeProvider > LanguageProvider > BrowserRouter > `AppRoutes` |
-| `AppRoutes.tsx` | Routes `/` (chat), `/about`, `/faq`, `/privacy`; any other path redirects to `/` |
+| `main.tsx` | Providers: ErrorBoundary > ThemeProvider > LanguageProvider > BrowserRouter > SessionProvider (fake, memory only) > `AppRoutes` |
+| `AppRoutes.tsx` | Routes `/` (chat), `/about`, `/faq`, `/privacy`; any other path redirects to `/`. The routes `/login`, `/settings`, `/admin` and `/admin/documents` exist only in builds with `VITE_PORTAL_MOCK=true` (see below) |
 | `App.tsx`, `App.css`, `index.css` | Chat shell; design tokens are CSS variables in `index.css` (light, and dark under `[data-theme="dark"]`) |
-| `components/` | `ChatPanel`, `InputArea` (includes browser speech input), `MessageBubble`, `Sidebar`, `SourcesPanel`, `SourcesSidePanel`, `StarterQuestions`, `LanguageSwitcher`, `ThemeToggle`, `Wordmark`, `ErrorBoundary` |
-| `pages/` | `AboutPage`, `FaqPage`, `PrivacyPage`, `StaticPage` |
+| `components/` | `ChatPanel`, `InputArea` (includes browser speech input), `MessageBubble`, `Sidebar`, `SourcesPanel`, `SourcesSidePanel`, `StarterQuestions`, `LanguageSwitcher`, `ThemeToggle`, `Wordmark`, `ErrorBoundary`; for the UI-only screens `AccountMenu`, `MockBanner`, `RequireRole` |
+| `pages/` | `AboutPage`, `FaqPage`, `PrivacyPage`, `StaticPage`; UI-only: `LoginPage`, `SettingsPage`, `AdminShell`, `AdminPage`, `AdminDocumentsPage` |
+| `mock/` | UI-only fake backend: `flag.ts` (build flag), `session.tsx` (fake sign-in held in memory, no token, no storage), `portalApi.ts` (fake stats, documents and feedback behind a `PortalApi` interface) |
 | `hooks/useChatController.ts` | Reducer and request lifecycle |
 | `services/api.ts` | `askQuestion`, `checkHealth`, `ApiError` codes, response normalization |
 | `utils/guards.ts` | Client-side question validation (same rules as the backend) |
@@ -287,10 +289,11 @@ State flow:
 
 Build and environment:
 
-- `VITE_API_URL` is the only environment variable (`frontend/.env.example`: `http://localhost:8000`). Production build uses `/api` (`nginx/Dockerfile` build arg).
+- `VITE_API_URL` is the API base (`frontend/.env.example`: `http://localhost:8000`). Production build uses `/api` (`nginx/Dockerfile` build arg). `VITE_PORTAL_MOCK="true"` turns on the UI-only screens; it is declared in `frontend/src/vite-env.d.ts` and described in `frontend/README.md`, but not listed in `frontend/.env.example`.
+- UI-only screens: login, settings and admin run on fake in-memory data and make no network calls and no real authentication. `AppRoutes.tsx` loads them lazily behind a literal `import.meta.env.VITE_PORTAL_MOCK === "true"` check, so a build without the flag contains no page chunks and no fake data (checked 2026-12-11: `dist/assets` had no `*Page*` files). The backend `/portal` routes do not exist (section 5). Replacing `mock/portalApi.ts` and `mock/session.tsx` with real calls needs an approved auth design (`docs/auth-design.md`, `CLAUDE.md`).
 - Commands: `npm run dev`, `npm run lint`, `npm run typecheck`, `npm run test:run`, `npm run build`, `npm run check` (all four in order).
 - `node scripts/mock-browser-api.mjs` starts a mock API on port 8000 for visual checks; put `500`, `no-source` or `delay` in a question to trigger states (`frontend/README.md`).
-- Open owner items in the UI: official logo, Student Affairs contact, privacy retention wording (`TODO(owner)` in `App.css`, `Wordmark.tsx`, `locales.ts`, `AboutPage.tsx`, `PrivacyPage.tsx`).
+- Open owner items in the UI: official logo, Student Affairs contact, privacy retention wording (`TODO(owner)` in `App.css`, `Wordmark.tsx`, `locales.ts`, `AboutPage.tsx`, `PrivacyPage.tsx`, `mock/portalApi.ts`, `mock/session.tsx`).
 
 ## 7. Data
 
@@ -377,10 +380,10 @@ State on 2026-12-11 (`git rev-list --count`, remote branches after `git fetch`):
 
 | Branch | Relation | What it holds |
 |---|---|---|
-| `main` | 0 ahead, 5 behind `dev` | Last merge: PR "Dev (#10)" (`5ed6544`). Merge commits are GitHub PR merges. |
-| `dev` | 5 ahead of `main` | Auth design handout (`b1d1a01`, 2026-11-23) plus four frontend commits dated 2026-12-11: design tokens and font, About/FAQ/Privacy pages with react-router, tests, docs (`e6b1d1a` to `be3bb04`). Not yet in `main`. |
-| `improve-chatbot` | 7 ahead, 4 behind `dev` (merge base `b1d1a01`) | Hybrid retrieval, relevance gate, SOURCES line, pinned documents, date context (section 4.6). All seven commits are by Thanayot Monthichachat, dated 2026-12-10. |
-| `graph-rag` | 11 ahead, 9 behind `dev` (merge base `12d5b9e`) | GraphRAG pipeline in `graph/`, `backend/services/graph_service.py`, new data and evaluation files. Commits by PichamonM and Thanayot Monthichachat. Not reviewed in detail by this file's author. |
+| `main` | 0 ahead, 19 behind `dev` | Last merge: PR "Dev (#10)" (`5ed6544`). Merge commits are GitHub PR merges. |
+| `dev` | 19 ahead of `main` | Auth design handout (`b1d1a01`, 2026-11-23) plus 18 frontend and docs commits dated 2026-12-11 (`e6b1d1a` to `f2f7b52`): design tokens and font, About/FAQ/Privacy pages with react-router, chat polish, accessibility, orange/slate accents, UI-only login and admin screens, this bible and its update skill. Not yet in `main`. |
+| `improve-chatbot` | 7 ahead, 18 behind `dev` (merge base `b1d1a01`) | Hybrid retrieval, relevance gate, SOURCES line, pinned documents, date context (section 4.6). All seven commits are by Thanayot Monthichachat, dated 2026-12-10. |
+| `graph-rag` | 11 ahead, 23 behind `dev` (merge base `12d5b9e`) | GraphRAG pipeline in `graph/`, `backend/services/graph_service.py`, new data and evaluation files. Commits by PichamonM and Thanayot Monthichachat. Not reviewed in detail by this file's author. |
 | `modsa-vm` | Mentioned in docs | Used for the Nov 2026 ngrok/Vercel work (`docs/FIXES_ROUND*_REPORT.md`). Not in the remote branch list on the day of reading. |
 | `archive/*` tags | Tags | `archive/dev`, `archive/modsa-vm`, `archive/v3`, `archive/v4` and others. Never delete them (`docs/auth-design.md` section 7). |
 
@@ -413,6 +416,8 @@ Only decisions recorded in the repo are listed. Dates are commit or document dat
 | 2026-11-23 | Auth (design only): login protects chat only; backend-run OAuth2 with an HttpOnly cookie; any KMUTT account may enter; provider details not yet requested | `docs/auth-design.md` section 3 |
 | 2026-12-10 | Relevance threshold 0.50 (on `improve-chatbot`): safe, not precise; off-topic only | `docs/retrieval-relevance-threshold.md` (on `improve-chatbot` only) |
 | 2026-12-11 | Frontend: self-hosted IBM Plex Sans Thai, CSS-variable design tokens, react-router pages | `frontend/README.md`, commits `e6b1d1a`, `b984926` |
+| 2026-12-11 | Drop yellow from the UI; use orange and slate for active, source and badge accents (the token `--highlight` stays defined, unused) | commit `70312a2`, `frontend/src/index.css` |
+| 2026-12-11 | Login, settings and admin screens are UI-only and built only with `VITE_PORTAL_MOCK=true`; no backend change and no real auth until a design is approved | commits `027aa90`, `f2f7b52`, `frontend/README.md` |
 
 Read the full reasoning in `docs/auth-design.md` (on `dev`) and `docs/retrieval-relevance-threshold.md` (on `improve-chatbot`). They are not copied here.
 
@@ -427,7 +432,8 @@ Status values: OPEN, BLOCKED, DESIGN ONLY, UNMERGED, STALE DOC.
 | KMUTT OAuth2 login | DESIGN ONLY. Blocked on KMUTT provider details, TLS/proxy facts and privacy decisions. Do not implement without owner approval. | `docs/auth-design.md` sections 4 to 6 |
 | Conversation memory | The API takes one question per call with no history. The branch `improve-chatbot` adds only document pinning for follow-ups, not memory. Status of a full memory feature: **UNKNOWN**. | `rag_service.py` on dev; `improve-chatbot` (the threshold doc refers to "F1 จำบทสนทนา") |
 | Streaming answers | No streaming exists (single JSON response). No design or branch found. **UNKNOWN** whether planned. | `api/chat.py`, `frontend/src/services/api.ts` |
-| UI rebrand | Partly done on `dev` (tokens, font, pages). Official logo and Student Affairs contact are missing. | `TODO(owner)` in `frontend/src`, `frontend/README.md` |
+| UI rebrand | Done on `dev` for chat, About, FAQ and Privacy. Official logo and Student Affairs contact are missing. | `TODO(owner)` in `frontend/src`, `frontend/README.md` |
+| Login, saved-chat history, settings, admin, feedback buttons | UI-only mock for login, settings and admin exists behind a build flag. Backend `/portal`, real sign-in, `/c/:id` saved chats and feedback buttons do NOT exist. A UI design doc exists only as an untracked file `docs/ui-bible.md` on the author's checkout (not in Git). | `frontend/src/mock/`, `AppRoutes.tsx`, `docs/auth-design.md` |
 | Hybrid retrieval, relevance gate, SOURCES line | UNMERGED (on `improve-chatbot`) | section 4.6 |
 | GraphRAG | UNMERGED (on `graph-rag`) | section 9 |
 | Pin dependency versions | OPEN | `DEPLOYMENT.md` section 14 |
@@ -456,7 +462,7 @@ Each row says what disagrees and which side the code supports.
 | # | Conflict | Code supports |
 |---|---|---|
 | 1 | `.env.vm.example` and `.env.example` set `RETRIEVAL_MIN_RELEVANCE` (0.35, or "reserved"); the doc on `improve-chatbot` says set 0.50. On `dev` no code reads the setting. | The setting is inert on `dev`. |
-| 2 | `CLAUDE.md` and `AGENTS.md` say no automated tests exist. `backend/tests/` has 6 test files and `frontend` has 10 Vitest files. | Tests exist (section 13). |
+| 2 | `CLAUDE.md` and `AGENTS.md` say no automated tests exist. `backend/tests/` has 6 test files and `frontend` has 11 Vitest files. | Tests exist (section 13). |
 | 3 | `CLAUDE.md` says embeddings switch to Ollama when the host is `localhost:11434`. | `EMBEDDING_PROVIDER` decides (`core/embeddings.py`). |
 | 4 | `docs/auth-design.md` section 2.3 says the frontend has "no router library". | `react-router-dom` is used on `dev` (`AppRoutes.tsx`). |
 | 5 | `DEPLOYMENT.md` sections 7 and 12 show a 500 body `{"detail":"Request timed out."}`. | Current code returns `{"detail":"Internal server error"}`. |
@@ -503,7 +509,7 @@ Security:
 
 ## 13. How to run and test
 
-Results below were produced by this file's author on Windows 11 on 2026-12-11 against `dev` at `be3bb04`, without any `.env` or secrets. No Docker run and no live gateway call was made.
+Results below were produced by this file's author on Windows 11 on 2026-12-11 against `origin/dev` at `f2f7b52`, without any `.env` or secrets. No Docker run and no live gateway call was made.
 
 Backend (from `backend/`):
 
@@ -549,9 +555,9 @@ Results I observed:
 
 | Check | Result |
 |---|---|
-| `cd frontend && npm run check` (run in a clean copy of the tracked frontend files after `npm ci`) | Passed: lint, typecheck, 10 test files, 56 tests passed, build produced `dist/` (JS 468 kB, gzip 143 kB). |
-| `cd frontend && npm ci` in the working tree | Failed with `EPERM` unlinking a `node_modules` file (a file locked by another process). I did not touch it and used a clean copy instead. |
-| Backend `python -m unittest discover` | Passed: 13 tests, OK, 8.9 s of test time. The first import of the LangChain stack is very slow on this machine (several minutes), so allow time. `python -c "import main"` also succeeded. |
+| `cd frontend && npm run check` (run in a clean copy of the tracked frontend files after `npm ci`) | Passed: lint, typecheck, 11 test files, 66 tests passed, build produced `dist/` (JS 476 kB, gzip 145 kB; no portal page chunks without the flag). |
+| `cd frontend && npm ci` in the working tree | Failed again with `EPERM` (a `node_modules` file locked by another process) and left that folder incomplete. I used a clean copy for the check above; the working-tree `node_modules` must be reinstalled once the lock is gone. |
+| Backend `python -m unittest discover` | Passed on 2026-12-11 at `f2f7b52`: 13 tests, OK, 7.98 s of test time. `python -c "import main"` printed OK. The first import of the LangChain stack is very slow on this machine (several minutes), so allow time. |
 
 ## 14. Glossary
 
@@ -587,7 +593,7 @@ Only terms found in this repo.
 
 ## 15. Document index
 
-Last verified: 2026-12-11 against `origin/dev` commit `be3bb04827cba2614c9e6742382ae7aeb8196dfa`.
+Last verified: 2026-12-11 against `origin/dev` commit `f2f7b52b9354caf0bc2a75b312d12c356bbaa434`.
 
 | File | What it is |
 |---|---|
@@ -614,3 +620,4 @@ Last verified: 2026-12-11 against `origin/dev` commit `be3bb04827cba2614c9e67423
 | `.agents/skills/modsa-backend/SKILL.md` | Agent skill for backend work; refers to `backend_new/` (stale paths) |
 | `docs/retrieval-relevance-threshold.md` | Thai explanation of the 0.50 relevance threshold. **Only on branch `improve-chatbot`.** |
 | `docs/PROJECT-BIBLE.md` | This file |
+| `.claude/skills/update-project-bible/SKILL.md` | Skill that refreshes this file from the repo |
