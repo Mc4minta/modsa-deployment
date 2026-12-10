@@ -95,5 +95,3 @@ Centralized in `backend/config.py` via `pydantic-settings`, read from `.env`. Ke
 - `POST /chat/ask` returns answer + sources for a known topic
 - Empty question → 422
 - Empty index → no-verified-info fallback, `sources: []`
-
-Full project reference (architecture, API contract, data, deployment, open work): [docs/PROJECT-BIBLE.md](docs/PROJECT-BIBLE.md).

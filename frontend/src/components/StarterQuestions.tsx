@@ -74,11 +74,11 @@ export default function StarterQuestions({ onSelect }: StarterQuestionsProps) {
           <button
             key={i}
             className="starter-card"
-            title={t(s.titleKey)}
             onClick={() => onSelect(t(s.questionKey))}
             id={`starter-card-${i}`}
           >
             <span className="starter-icon">{s.icon}</span>
+            <span className="starter-title">{t(s.titleKey)}</span>
             <span className="starter-question">{t(s.questionKey)}</span>
           </button>
         ))}

@@ -137,13 +137,13 @@ export default function InputArea({ onSend, isLoading, onStop, sessionId, draft 
 
   const characterCount = Array.from(text).length;
   const canSend = characterCount > 0 && characterCount <= MAX_QUESTION_LENGTH && !isLoading;
-  const charWarningThreshold = Math.round(MAX_QUESTION_LENGTH * 0.9);
-  const showCharCounter = characterCount > 0;
+  const charWarningThreshold = Math.round(MAX_QUESTION_LENGTH * 0.87);
+  const showCharCounter = characterCount >= charWarningThreshold;
   const charCounterClass = characterCount >= MAX_QUESTION_LENGTH ? "limit" : characterCount >= charWarningThreshold ? "warning" : "";
 
   return (
     <div className="input-area" id="input-area">
-      <div className={`input-container${isRecording ? " is-recording" : ""}${isLoading ? " is-busy" : ""}`}>
+      <div className="input-container">
         <button
           className={`input-action-btn ${isRecording ? "recording" : ""}`}
           onClick={toggleVoice}
@@ -213,15 +213,7 @@ export default function InputArea({ onSend, isLoading, onStop, sessionId, draft 
         </button>
       </div>
       <div id="input-status" className="input-status" aria-live="polite">
-        {validationError ? (
-          <span className="input-error" role="alert">{validationError}</span>
-        ) : isRecording ? (
-          <span className="input-recording">{t("recording")}</span>
-        ) : characterCount >= MAX_QUESTION_LENGTH ? (
-          <span className="input-error">{t("charLimitReached")}</span>
-        ) : (
-          <span className="input-hint">{t("composerHint")}</span>
-        )}
+        {validationError}
       </div>
     </div>
   );

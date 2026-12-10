@@ -28,5 +28,3 @@ History uses short Conventional Commit-style subjects such as `fix: unmatched pa
 ## Security & Configuration
 
 Copy `.env.example`; never commit secrets, Chroma files, or logs. Protect `/admin/reindex` with `ADMIN_API_KEY`, review `CORS_ORIGINS`, and rebuild indexes through the endpoint.
-
-Full project reference: [docs/PROJECT-BIBLE.md](docs/PROJECT-BIBLE.md).

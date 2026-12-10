@@ -2,7 +2,7 @@ import { useRef, useEffect, useState } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import MessageBubble from "./MessageBubble";
 import StarterQuestions from "./StarterQuestions";
-import Wordmark from "./Wordmark";
+import logoSvg from "../assets/logo.svg";
 import type { Message } from "../types";
 
 interface ChatPanelProps {
@@ -59,8 +59,11 @@ export default function ChatPanel({ messages, isLoading, onStarterSelect, onRetr
     >
       {isEmpty ? (
         <div className="welcome-state">
-          <Wordmark large />
-          <h2 className="welcome-title">{t("welcomeTitle")}</h2>
+          <div className="welcome-logo">
+            <img src={logoSvg} alt="MOD-SA" className="welcome-logo-img" />
+            <div className="welcome-logo-glow" />
+          </div>
+          <h1 className="welcome-title">{t("welcomeTitle")}</h1>
           <p className="welcome-subtitle">{t("welcomeSubtitle")}</p>
           <p className="welcome-hint">{t("welcomeHint")}</p>
           <StarterQuestions onSelect={onStarterSelect} />
@@ -80,6 +83,11 @@ export default function ChatPanel({ messages, isLoading, onStarterSelect, onRetr
             ))}
           {isLoading && (
             <div className="message-row message-ai" role="status" aria-live="polite">
+              <div className="avatar avatar-ai" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                  <path d="M10 2L12 7H18L13 10.5L15 16L10 12.5L5 16L7 10.5L2 7H8L10 2Z" fill="currentColor" />
+                </svg>
+              </div>
               <div className="message-content-wrapper">
                 <div className="message-bubble bubble-ai">
                   <div className="typing-indicator" id="typing-indicator">

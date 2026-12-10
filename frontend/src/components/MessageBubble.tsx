@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentPropsWithoutRef } from "react";
+import { useEffect, useRef, useState, type ComponentPropsWithoutRef } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
@@ -86,6 +86,8 @@ interface MessageBubbleProps {
 export default function MessageBubble({ message, onRetry, onViewSources }: MessageBubbleProps) {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const content = message.content;
   const isUser = message.role === "user";
   const isRecoverable = message.status === "error" || message.status === "stopped";
@@ -96,6 +98,22 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
     const timeoutId = window.setTimeout(() => setCopied(false), 2000);
     return () => window.clearTimeout(timeoutId);
   }, [copied]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   const handleCopy = async () => {
     try {
@@ -118,6 +136,17 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
       className={`message-row ${isUser ? "message-user" : "message-ai"}`}
       id={`message-${message.id || "unknown"}`}
     >
+      {!isUser && (
+        <div className="avatar avatar-ai" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path
+              d="M10 2L12 7H18L13 10.5L15 16L10 12.5L5 16L7 10.5L2 7H8L10 2Z"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+      )}
+
       <div className="message-content-wrapper">
         <div className={`message-bubble ${isUser ? "bubble-user" : "bubble-ai"}`}>
           {isUser ? (
@@ -141,7 +170,6 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
         </div>
 
         <div className="message-meta">
-          <span className="sr-only" role="status">{copied ? t("copied") : ""}</span>
           {timeStr && <span className="message-time">{timeStr}</span>}
           {!isUser && !isRecoverable && (
             <button
@@ -197,23 +225,55 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
             </button>
           )}
           {!isUser && !isRecoverable && message.status !== "pending" && onViewSources && (
-            <button
-              type="button"
-              className="sources-btn"
-              onClick={() => onViewSources(message)}
-              aria-label={`${t("viewSources")} (${sourceCount})`}
-            >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M3 1.5H8.5L11 4V12.5H3V1.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                <path d="M8.5 1.5V4H11" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-              </svg>
-              {t("sources")}
-              <span className="count-badge">{sourceCount}</span>
-            </button>
+            <div className="message-actions-wrap" ref={menuRef}>
+              <button
+                type="button"
+                className="message-actions-btn"
+                onClick={() => setMenuOpen((current) => !current)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label={t("moreActions")}
+                title={t("moreActions")}
+              >
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="3.2" r="1.2" fill="currentColor" />
+                  <circle cx="8" cy="8" r="1.2" fill="currentColor" />
+                  <circle cx="8" cy="12.8" r="1.2" fill="currentColor" />
+                </svg>
+              </button>
+              {menuOpen && (
+                <div className="message-actions-menu" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="message-actions-menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onViewSources(message);
+                    }}
+                  >
+                    {t("viewSources")} ({sourceCount})
+                  </button>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
 
+      {isUser && (
+        <div className="avatar avatar-user" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <circle cx="9" cy="6" r="3" stroke="currentColor" strokeWidth="1.5" />
+            <path
+              d="M3 16C3 12.6863 5.68629 10 9 10C12.3137 10 15 12.6863 15 16"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
+      )}
     </div>
   );
 }

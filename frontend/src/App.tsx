@@ -6,8 +6,6 @@ import InputArea from "./components/InputArea";
 import SourcesSidePanel from "./components/SourcesSidePanel";
 import LanguageSwitcher from "./components/LanguageSwitcher";
 import ThemeToggle from "./components/ThemeToggle";
-import Wordmark from "./components/Wordmark";
-import AccountMenu from "./components/AccountMenu";
 import { useChatController } from "./hooks/useChatController";
 import type { Message } from "./types";
 import "./App.css";
@@ -118,8 +116,7 @@ export default function App() {
   }, [storageError]);
 
   return (
-    <div className={`app-layout${sidebarOpen ? " sidebar-open" : ""}`} id="app-layout">
-      <a className="skip-link" href="#chat-input">{t("skipToInput")}</a>
+    <div className="app-layout" id="app-layout">
       <Sidebar
         isOpen={sidebarOpen}
         onToggle={toggleSidebar}
@@ -134,13 +131,12 @@ export default function App() {
       />
 
       <main className="main-area" id="main-area">
-        <h1 className="sr-only">{t("appName")} - {t("appTagline")}</h1>
         <header className="top-bar" id="top-bar">
           <button
-            className="icon-btn menu-btn"
+            className="menu-btn"
             onClick={toggleSidebar}
             id="btn-menu"
-            aria-label={t("toggleMenu")}
+            aria-label="Toggle menu"
             aria-expanded={sidebarOpen}
             aria-controls="sidebar"
           >
@@ -153,13 +149,12 @@ export default function App() {
               />
             </svg>
           </button>
-          <Wordmark />
+          <span className="top-bar-title">{t("appName")}</span>
           <div className="top-bar-actions">
-            <LanguageSwitcher />
             <ThemeToggle />
-            <AccountMenu />
+            <LanguageSwitcher />
             <button
-              className="icon-btn new-chat-topbar"
+              className="new-chat-topbar"
               onClick={handleNewChat}
               title={t("newChat")}
               aria-label={t("newChat")}

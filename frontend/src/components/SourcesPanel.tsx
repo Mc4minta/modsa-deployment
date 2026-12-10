@@ -158,20 +158,18 @@ export default function SourcesPanel({ sources, messageId }: SourcesPanelProps) 
                   <span className="source-title">{title}</span>
                 </div>
 
-                {(src.department || pageLabel) && (
-                  <div className="source-meta">
-                    {src.department && (
-                      <span className="source-dept">
-                        {t("department")}: {src.department}
-                      </span>
-                    )}
-                    {pageLabel && (
-                      <span className="source-page">
-                        {t("page")} {pageLabel}
-                      </span>
-                    )}
-                  </div>
-                )}
+                <div className="source-meta">
+                  {src.department && (
+                    <span className="source-dept">
+                      {t("department")}: {src.department}
+                    </span>
+                  )}
+                  {pageLabel && (
+                    <span className="source-page">
+                      {t("page")} {pageLabel}
+                    </span>
+                  )}
+                </div>
 
                 {src.source && <div className="source-file">{src.source}</div>}
 
