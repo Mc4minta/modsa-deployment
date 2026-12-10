@@ -139,6 +139,7 @@ export default function Sidebar({
               aria-current={chat.id === activeSessionId ? "true" : undefined}
               aria-controls="chat-panel"
               aria-label={chat.title}
+              title={chat.title}
             >
               <span className="history-item-content">
                 <span className="history-title">{chat.title}</span>
@@ -217,7 +218,10 @@ export default function Sidebar({
           <div className="sidebar-section-title">{t("chatHistory")}</div>
           <div className="history-list" id="history-list" role="list">
             {chatList.length === 0 ? (
-              <div className="history-empty">{t("noHistory")}</div>
+              <div className="history-empty">
+                <strong>{t("noHistory")}</strong>
+                <span>{t("noHistoryHint")}</span>
+              </div>
             ) : (
               <>
                 {renderGroup("today", t("today"), groups.today)}

@@ -881,10 +881,21 @@
 }
 
 .history-empty {
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px;
+  padding: 16px;
+  border: 1px dashed var(--slate);
+  border-radius: var(--radius-card);
   font-size: 0.875rem;
   line-height: 1.6;
   color: var(--muted);
+}
+
+.history-empty strong {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .history-item {
@@ -925,10 +936,16 @@
 .history-preview {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.history-preview {
   white-space: nowrap;
 }
 
 .history-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   font-size: 0.875rem;
   line-height: 1.6;
   font-weight: 500;
@@ -966,12 +983,20 @@
   justify-content: center;
   width: var(--touch);
   height: var(--touch);
+  margin-right: 4px;
   border: none;
   background: transparent;
   border-radius: var(--radius-button);
   color: var(--muted);
   cursor: pointer;
   flex-shrink: 0;
+  transition: background var(--fade), color var(--fade);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .history-item:not(:hover):not(:focus-within) .history-delete {
+    opacity: 0;
+  }
 }
 
 .history-delete:hover {
@@ -986,6 +1011,9 @@
 }
 
 .sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   padding: 8px 16px 16px;
   border-top: 1px solid var(--border);
 }
@@ -1001,18 +1029,32 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--touch);
-  padding: 0;
+  padding: 0 8px;
+  margin-left: -8px;
   border: none;
+  border-radius: var(--radius-button);
   background: transparent;
-  color: var(--link);
+  color: var(--muted);
   font-size: 0.875rem;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  text-decoration: none;
   cursor: pointer;
+  transition: background var(--fade), color var(--fade);
+}
+
+.sidebar-link:hover,
+.clear-history-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.clear-history-btn:hover {
+  color: var(--danger);
 }
 
 .sidebar-powered {
   margin-top: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
   font-size: 0.875rem;
   line-height: 1.6;
   color: var(--muted);
