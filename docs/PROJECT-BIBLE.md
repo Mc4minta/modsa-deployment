@@ -380,8 +380,8 @@ State on 2026-12-11 (`git rev-list --count`, remote branches after `git fetch`):
 
 | Branch | Relation | What it holds |
 |---|---|---|
-| `main` | Equal to `dev` | On 2026-12-11 `dev` was promoted to `main` by a fast-forward push at the request of the repo owner (the commit that adds this row). Before that: 0 ahead, 22 behind `dev`; last merge was PR "Dev (#10)" (`5ed6544`). Merge commits are GitHub PR merges. |
-| `dev` | Equal to `main` | Auth design handout (`b1d1a01`, 2026-11-23) plus 21 frontend and docs commits dated 2026-12-11 (`e6b1d1a` onward): design tokens and font, About/FAQ/Privacy pages with react-router, chat polish, accessibility, orange/slate accents, UI-only login and admin screens, this bible and its update skill, the UI bible. |
+| `main` | Contents equal PR "Dev (#10)" (`5ed6544`) | `dev` was pushed to `main` by mistake on 2026-12-11 and undone the same day. GitHub rules reject a force-push to `main`, so the undo is a revert commit (`6fca7e2`) whose tree equals `5ed6544`. `main` now contains every `dev` commit up to `02a36ce` plus that revert, so `dev` is 0 commits ahead of `main`. A plain PR from `dev` would add nothing: the revert has to be reverted first, then new `dev` work follows normally. Merge commits are GitHub PR merges. |
+| `dev` | Holds all the 2026-12-11 work | Auth design handout (`b1d1a01`, 2026-11-23) plus 21 frontend and docs commits dated 2026-12-11 (`e6b1d1a` onward): design tokens and font, About/FAQ/Privacy pages with react-router, chat polish, accessibility, orange/slate accents, UI-only login and admin screens, this bible and its update skill, the UI bible. The visible changes are not in `main`'s contents. |
 | `improve-chatbot` | 7 ahead, 21 behind `dev` (merge base `b1d1a01`) | Hybrid retrieval, relevance gate, SOURCES line, pinned documents, date context (section 4.6). All seven commits are by Thanayot Monthichachat, dated 2026-12-10. |
 | `graph-rag` | 11 ahead, 26 behind `dev` (merge base `12d5b9e`) | GraphRAG pipeline in `graph/`, `backend/services/graph_service.py`, new data and evaluation files. Commits by PichamonM and Thanayot Monthichachat. Not reviewed in detail by this file's author. |
 | `modsa-vm` | Mentioned in docs | Used for the Nov 2026 ngrok/Vercel work (`docs/FIXES_ROUND*_REPORT.md`). Not in the remote branch list on the day of reading. |
@@ -417,7 +417,7 @@ Only decisions recorded in the repo are listed. Dates are commit or document dat
 | 2026-12-10 | Relevance threshold 0.50 (on `improve-chatbot`): safe, not precise; off-topic only | `docs/retrieval-relevance-threshold.md` (on `improve-chatbot` only) |
 | 2026-12-11 | Frontend: self-hosted IBM Plex Sans Thai, CSS-variable design tokens, react-router pages | `frontend/README.md`, commits `e6b1d1a`, `b984926` |
 | 2026-12-11 | Drop yellow from the UI; use orange and slate for active, source and badge accents (the token `--highlight` stays defined, unused) | commit `70312a2`, `frontend/src/index.css` |
-| 2026-12-11 | Promote `dev` to `main` by fast-forward push (owner request, no PR). Production changes only when the VM runs `git pull` and rebuilds | `DEPLOYMENT.md` section 4, git history |
+| 2026-12-11 | Push only to `dev`; never to `main` without an explicit owner request for `main`. A mistaken push to `main` was undone with revert commit `6fca7e2` | owner instruction, git history |
 | 2026-12-11 | Login, settings and admin screens are UI-only and built only with `VITE_PORTAL_MOCK=true`; no backend change and no real auth until a design is approved | commits `027aa90`, `f2f7b52`, `frontend/README.md` |
 
 Read the full reasoning in `docs/auth-design.md` (on `dev`) and `docs/retrieval-relevance-threshold.md` (on `improve-chatbot`). They are not copied here.
