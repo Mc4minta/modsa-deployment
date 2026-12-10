@@ -117,7 +117,7 @@ export default function App() {
   }, [storageError]);
 
   return (
-    <div className="app-layout" id="app-layout">
+    <div className={`app-layout${sidebarOpen ? " sidebar-open" : ""}`} id="app-layout">
       <a className="skip-link" href="#chat-input">{t("skipToInput")}</a>
       <Sidebar
         isOpen={sidebarOpen}
