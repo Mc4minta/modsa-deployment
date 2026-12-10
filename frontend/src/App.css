@@ -1135,6 +1135,7 @@
 }
 
 .page-header {
+  flex-shrink: 0;
   position: sticky;
   top: 0;
   z-index: 5;
@@ -1255,6 +1256,7 @@
 }
 
 .page-footer {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1388,4 +1390,12 @@
   .input-hint {
     display: none;
   }
+}
+
+.wordmark-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  border-radius: var(--radius-button);
+  text-decoration: none;
 }

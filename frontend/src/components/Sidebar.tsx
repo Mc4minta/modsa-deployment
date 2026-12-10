@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import Wordmark from "./Wordmark";
 import type { ChatListItem } from "../types";
@@ -228,6 +229,11 @@ export default function Sidebar({
         </div>
 
         <div className="sidebar-footer">
+          <nav className="sidebar-links" aria-label={t("footerNav")}>
+            <Link className="sidebar-link" to="/about">{t("navAbout")}</Link>
+            <Link className="sidebar-link" to="/faq">{t("navFaq")}</Link>
+            <Link className="sidebar-link" to="/privacy">{t("navPrivacy")}</Link>
+          </nav>
           {chatList.length > 0 && (
             <button
               type="button"

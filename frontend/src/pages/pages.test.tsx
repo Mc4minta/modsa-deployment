@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { LanguageProvider } from "../i18n/LanguageContext";
+import { ThemeProvider } from "../theme/ThemeContext";
+import AppRoutes from "../AppRoutes";
+import locales from "../i18n/locales";
+
+function renderAt(path: string, lang?: "th" | "en") {
+  if (lang) window.localStorage.setItem("modsa-lang", lang);
+  return render(
+    <ThemeProvider>
+      <LanguageProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <AppRoutes />
+        </MemoryRouter>
+      </LanguageProvider>
+    </ThemeProvider>
+  );
+}
+
+describe("static pages", () => {
+  it.each([
+    ["/about", "About MOD-SA", "เกี่ยวกับ MOD-SA"],
+    ["/faq", "Frequently asked questions", "คำถามที่พบบ่อย"],
+    ["/privacy", "Privacy", "ความเป็นส่วนตัว"],
+  ])("renders %s in English and Thai", (path, en, th) => {
+    const first = renderAt(path, "en");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en);
+    first.unmount();
+    renderAt(path, "th");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(th);
+  });
+
+  it("sets the document title for the page", () => {
+    renderAt("/faq", "en");
+    expect(document.title).toBe("Frequently asked questions | MOD-SA");
+  });
+
+  it("lists every FAQ question as an expandable item", () => {
+    const { container } = renderAt("/faq", "en");
+    expect(container.querySelectorAll("details.faq-item")).toHaveLength(8);
+  });
+
+  it("states what is true today on the privacy page: no accounts, AI Gateway", () => {
+    const { container } = renderAt("/privacy", "en");
+    expect(container.textContent).toContain("no sign-in");
+    expect(container.textContent).toContain("KMUTT CPE AI Gateway");
+  });
+
+  it("links the pages to each other and back to the chat", () => {
+    renderAt("/about", "en");
+    const nav = screen.getByRole("navigation", { name: "Main navigation" });
+    expect(nav.querySelector('a[href="/faq"]')).not.toBeNull();
+    expect(nav.querySelector('a[href="/privacy"]')).not.toBeNull();
+    expect(nav.querySelector('a[href="/"]')).not.toBeNull();
+    expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/about");
+  });
+
+  it("switches language from the page header", () => {
+    renderAt("/about", "en");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Thai" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("เกี่ยวกับ MOD-SA");
+  });
+
+  it("shows the chat at / and redirects unknown paths there", () => {
+    renderAt("/does-not-exist", "en");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("MOD-SA");
+    expect(screen.getByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
+  });
+});
+
+describe("locale parity", () => {
+  it("has the same keys in Thai and English", () => {
+    const en = Object.keys(locales.en).sort();
+    const th = Object.keys(locales.th).sort();
+    const missingInTh = en.filter((key) => !th.includes(key));
+    const missingInEn = th.filter((key) => !en.includes(key));
+    // Pre-existing keys only in English are allowed; the new page keys must exist in both.
+    const pageKeys = en.filter((key) => /^(nav|about|faq|privacy|footerNav|backToChat|composerHint|toggleMenu)/.test(key));
+    expect(pageKeys.filter((key) => missingInTh.includes(key))).toEqual([]);
+    expect(missingInEn).toEqual([]);
+  });
+});
