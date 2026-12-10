@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { LanguageProvider } from "../i18n/LanguageContext";
 import { ThemeProvider } from "../theme/ThemeContext";
 import AppRoutes from "../AppRoutes";
+import { SessionProvider } from "../mock/session";
 import locales from "../i18n/locales";
 
 function renderAt(path: string, lang?: "th" | "en") {
@@ -12,7 +13,9 @@ function renderAt(path: string, lang?: "th" | "en") {
     <ThemeProvider>
       <LanguageProvider>
         <MemoryRouter initialEntries={[path]}>
-          <AppRoutes />
+          <SessionProvider>
+            <AppRoutes />
+          </SessionProvider>
         </MemoryRouter>
       </LanguageProvider>
     </ThemeProvider>
@@ -67,6 +70,19 @@ describe("static pages", () => {
     renderAt("/does-not-exist", "en");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("MOD-SA");
     expect(screen.getByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
+  });
+});
+
+describe("portal screens are off by default", () => {
+  it("leaves /login, /admin and /settings out and shows no sign-in link", () => {
+    for (const path of ["/login", "/admin", "/settings", "/admin/documents"]) {
+      const { unmount } = renderAt(path, "en");
+      expect(screen.queryByText("Sign in with KMUTT account")).toBeNull();
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("MOD-SA");
+      unmount();
+    }
+    renderAt("/about", "en");
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 });
 

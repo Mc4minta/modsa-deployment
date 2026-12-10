@@ -3,11 +3,14 @@ import { Link, NavLink } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import ThemeToggle from "../components/ThemeToggle";
+import AccountMenu from "../components/AccountMenu";
 import Wordmark from "../components/Wordmark";
 
 interface StaticPageProps {
   titleKey: string;
   children: ReactNode;
+  /** Wider content column for data screens such as admin. */
+  wide?: boolean;
 }
 
 const NAV = [
@@ -16,7 +19,7 @@ const NAV = [
   { to: "/privacy", key: "navPrivacy" },
 ];
 
-export default function StaticPage({ titleKey, children }: StaticPageProps) {
+export default function StaticPage({ titleKey, children, wide = false }: StaticPageProps) {
   const { t } = useLanguage();
   const title = t(titleKey);
 
@@ -45,9 +48,10 @@ export default function StaticPage({ titleKey, children }: StaticPageProps) {
         <div className="page-header-actions">
           <LanguageSwitcher />
           <ThemeToggle />
+          <AccountMenu />
         </div>
       </header>
-      <main className="page-main" id="main-content">
+      <main className={wide ? "page-main page-main-wide" : "page-main"} id="main-content">
         {children}
         <p className="page-cta">
           <Link to="/">{t("backToChat")}</Link>

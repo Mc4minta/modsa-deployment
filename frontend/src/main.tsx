@@ -5,6 +5,7 @@ import { ThemeProvider } from "./theme/ThemeContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { BrowserRouter } from "react-router-dom";
 import AppRoutes from "./AppRoutes";
+import { SessionProvider } from "./mock/session";
 import "@fontsource/ibm-plex-sans-thai/thai-400.css";
 import "@fontsource/ibm-plex-sans-thai/thai-600.css";
 import "@fontsource/ibm-plex-sans-thai/latin-400.css";
@@ -17,7 +18,9 @@ createRoot(document.getElementById("root")!).render(
       <ThemeProvider>
         <LanguageProvider>
           <BrowserRouter>
-            <AppRoutes />
+            <SessionProvider>
+              <AppRoutes />
+            </SessionProvider>
           </BrowserRouter>
         </LanguageProvider>
       </ThemeProvider>

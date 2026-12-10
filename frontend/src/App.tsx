@@ -7,6 +7,7 @@ import SourcesSidePanel from "./components/SourcesSidePanel";
 import LanguageSwitcher from "./components/LanguageSwitcher";
 import ThemeToggle from "./components/ThemeToggle";
 import Wordmark from "./components/Wordmark";
+import AccountMenu from "./components/AccountMenu";
 import { useChatController } from "./hooks/useChatController";
 import type { Message } from "./types";
 import "./App.css";
@@ -156,6 +157,7 @@ export default function App() {
           <div className="top-bar-actions">
             <LanguageSwitcher />
             <ThemeToggle />
+            <AccountMenu />
             <button
               className="icon-btn new-chat-topbar"
               onClick={handleNewChat}
