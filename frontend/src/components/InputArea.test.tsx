@@ -15,6 +15,22 @@ function setup() {
 }
 
 describe("InputArea composer", () => {
+  it("does not send while a Thai IME composition is active", () => {
+    const { onSend, box } = setup();
+    fireEvent.change(box, { target: { value: "ทุนการศึกษา" } });
+    fireEvent.keyDown(box, { key: "Enter", keyCode: 229 });
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("warns at 90% of the limit and states when the limit is reached", () => {
+    const { box } = setup();
+    fireEvent.change(box, { target: { value: "ก".repeat(1350) } });
+    expect(screen.getByText("1350/1500").className).toContain("warning");
+    fireEvent.change(box, { target: { value: "ก".repeat(1500) } });
+    expect(screen.getByText("1500/1500").className).toContain("limit");
+    expect(screen.getByText("Character limit reached. Please shorten your question.")).not.toBeNull();
+  });
+
   it("sends on Enter", () => {
     const { onSend, box } = setup();
     fireEvent.change(box, { target: { value: "When is registration?" } });

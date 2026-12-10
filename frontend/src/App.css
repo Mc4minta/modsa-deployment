@@ -591,6 +591,33 @@
   border-radius: var(--radius-card);
 }
 
+.input-container.is-recording,
+.input-container.is-recording:focus-within {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 1px var(--danger);
+}
+
+.input-container.is-busy .chat-textarea {
+  color: var(--muted);
+}
+
+.input-recording {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.input-recording::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: typing-bounce 1.2s ease-in-out infinite;
+}
+
 .input-container:focus-within {
   border-color: var(--brand);
   box-shadow: 0 0 0 1px var(--brand);
