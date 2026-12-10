@@ -141,6 +141,7 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
         </div>
 
         <div className="message-meta">
+          <span className="sr-only" role="status">{copied ? t("copied") : ""}</span>
           {timeStr && <span className="message-time">{timeStr}</span>}
           {!isUser && !isRecoverable && (
             <button
@@ -206,7 +207,8 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
                 <path d="M3 1.5H8.5L11 4V12.5H3V1.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
                 <path d="M8.5 1.5V4H11" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
               </svg>
-              {t("sources")} ({sourceCount})
+              {t("sources")}
+              <span className="count-badge">{sourceCount}</span>
             </button>
           )}
         </div>
