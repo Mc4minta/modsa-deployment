@@ -42,7 +42,9 @@ const locales: Record<Lang, Record<string, string>> = {
     copied: "Copied!",
     copyMessage: "Copy",
     thinking: "MOD-SA is thinking",
-    errorMessage: "Sorry, something went wrong. Please try again.",
+    errorMessage: "Sorry, MOD-SA could not get an answer just now. Check your connection and try again.",
+    composerHint: "Enter to send, Shift+Enter for a new line",
+    toggleMenu: "Open or close the menu",
     retryMessage: "Retry",
     requestStopped: "Request stopped.",
 
@@ -142,7 +144,9 @@ const locales: Record<Lang, Record<string, string>> = {
     copied: "คัดลอกแล้ว!",
     copyMessage: "คัดลอก",
     thinking: "MOD-SA กำลังคิด",
-    errorMessage: "ขออภัย เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง",
+    errorMessage: "ขออภัย ตอนนี้ MOD-SA ยังตอบไม่ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง",
+    composerHint: "กด Enter เพื่อส่ง กด Shift+Enter เพื่อขึ้นบรรทัดใหม่",
+    toggleMenu: "เปิดหรือปิดเมนู",
     retryMessage: "ลองใหม่",
 
     // Sources

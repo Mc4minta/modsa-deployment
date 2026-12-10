@@ -6,6 +6,7 @@ import InputArea from "./components/InputArea";
 import SourcesSidePanel from "./components/SourcesSidePanel";
 import LanguageSwitcher from "./components/LanguageSwitcher";
 import ThemeToggle from "./components/ThemeToggle";
+import Wordmark from "./components/Wordmark";
 import { useChatController } from "./hooks/useChatController";
 import type { Message } from "./types";
 import "./App.css";
@@ -133,10 +134,10 @@ export default function App() {
       <main className="main-area" id="main-area">
         <header className="top-bar" id="top-bar">
           <button
-            className="menu-btn"
+            className="icon-btn menu-btn"
             onClick={toggleSidebar}
             id="btn-menu"
-            aria-label="Toggle menu"
+            aria-label={t("toggleMenu")}
             aria-expanded={sidebarOpen}
             aria-controls="sidebar"
           >
@@ -149,12 +150,12 @@ export default function App() {
               />
             </svg>
           </button>
-          <span className="top-bar-title">{t("appName")}</span>
+          <Wordmark />
           <div className="top-bar-actions">
-            <ThemeToggle />
             <LanguageSwitcher />
+            <ThemeToggle />
             <button
-              className="new-chat-topbar"
+              className="icon-btn new-chat-topbar"
               onClick={handleNewChat}
               title={t("newChat")}
               aria-label={t("newChat")}

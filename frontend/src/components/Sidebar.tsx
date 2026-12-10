@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
-import logoSvg from "../assets/logo.svg";
+import Wordmark from "./Wordmark";
 import type { ChatListItem } from "../types";
 
 function groupChatsByDate(chatList: ChatListItem[]) {
@@ -187,16 +187,13 @@ export default function Sidebar({
       >
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <img src={logoSvg} alt="MOD-SA" className="sidebar-logo" />
-            <div className="sidebar-brand-text">
-              <span className="sidebar-app-name">{t("appName")}</span>
-              <span className="sidebar-tagline">{t("appTagline")}</span>
-            </div>
+            <Wordmark />
+            <span className="sidebar-tagline">{t("appTagline")}</span>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
-            className="sidebar-close"
+            className="icon-btn sidebar-close"
             onClick={onToggle}
             id="sidebar-close"
             aria-label={t("close")}

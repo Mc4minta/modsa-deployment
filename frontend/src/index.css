@@ -1,6 +1,57 @@
 /* ============================================
-   MOD-SA Global Reset & Base
+   MOD-SA design tokens (see "MOD-SA UI bible")
+   Contrast notes (WCAG 2.x, checked from the hex values):
+   - ink/muted/link on bg and surface: 4.7:1 or better, both themes
+   - white on primary: 4.6:1
+   - brand and slate are 3:1+ only: large text, icons, focus ring, borders
    ============================================ */
+:root {
+  --bg: #ffffff;
+  --surface: #f7f7f8;
+  --surface-hover: #eeeff1;
+  --border: #e3e5e8;
+  --ink: #1b1d21;
+  --muted: #5b626b;
+  --brand: #fa4616;
+  --primary: #d93a0f;
+  --primary-hover: #c93a10;
+  --on-primary: #ffffff;
+  --link: #c93a10;
+  --highlight: #ffc72c;
+  --on-highlight: #1b1d21;
+  --slate: #7b8189;
+  --danger: #b42318;
+  --focus: #fa4616;
+  --overlay: rgba(17, 18, 20, 0.45);
+  --shadow: 0 8px 30px rgba(17, 18, 20, 0.12);
+
+  --radius-card: 12px;
+  --radius-button: 8px;
+  --radius-chip: 999px;
+  --column: 768px;
+  --sidebar-w: 280px;
+  --topbar-h: 56px;
+  --touch: 44px;
+  --fade: 150ms;
+
+  --font: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #141518;
+  --surface: #1d1f23;
+  --surface-hover: #272a2f;
+  --border: #33363c;
+  --ink: #ecedef;
+  --muted: #a6acb5;
+  --link: #ff8a5e;
+  --danger: #ff8f85;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {
@@ -13,23 +64,44 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.7;
   background: var(--bg);
-  color: var(--text);
-  line-height: 1.6;
+  color: var(--ink);
   overflow: hidden;
   height: 100dvh;
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+button,
+textarea,
+input,
+select {
+  font: inherit;
+  color: inherit;
 }
 
 button:focus-visible,
 a:focus-visible,
 textarea:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--primary);
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -61,12 +133,22 @@ select:focus-visible {
 }
 
 .error-boundary button {
+  min-height: var(--touch);
   padding: 8px 20px;
   border: none;
-  border-radius: 8px;
-  background: var(--primary, #F97316);
-  color: white;
+  border-radius: var(--radius-button);
+  background: var(--primary);
+  color: var(--on-primary);
   font-weight: 600;
   cursor: pointer;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

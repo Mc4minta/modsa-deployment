@@ -138,7 +138,7 @@ export default function InputArea({ onSend, isLoading, onStop, sessionId, draft 
   const characterCount = Array.from(text).length;
   const canSend = characterCount > 0 && characterCount <= MAX_QUESTION_LENGTH && !isLoading;
   const charWarningThreshold = Math.round(MAX_QUESTION_LENGTH * 0.87);
-  const showCharCounter = characterCount >= charWarningThreshold;
+  const showCharCounter = characterCount > 0;
   const charCounterClass = characterCount >= MAX_QUESTION_LENGTH ? "limit" : characterCount >= charWarningThreshold ? "warning" : "";
 
   return (
@@ -213,7 +213,11 @@ export default function InputArea({ onSend, isLoading, onStop, sessionId, draft 
         </button>
       </div>
       <div id="input-status" className="input-status" aria-live="polite">
-        {validationError}
+        {validationError ? (
+          <span className="input-error" role="alert">{validationError}</span>
+        ) : (
+          <span className="input-hint">{t("composerHint")}</span>
+        )}
       </div>
     </div>
   );
