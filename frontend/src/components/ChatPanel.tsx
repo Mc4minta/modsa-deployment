@@ -60,7 +60,7 @@ export default function ChatPanel({ messages, isLoading, onStarterSelect, onRetr
       {isEmpty ? (
         <div className="welcome-state">
           <Wordmark large />
-          <h1 className="welcome-title">{t("welcomeTitle")}</h1>
+          <h2 className="welcome-title">{t("welcomeTitle")}</h2>
           <p className="welcome-subtitle">{t("welcomeSubtitle")}</p>
           <p className="welcome-hint">{t("welcomeHint")}</p>
           <StarterQuestions onSelect={onStarterSelect} />

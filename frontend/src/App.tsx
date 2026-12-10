@@ -118,6 +118,7 @@ export default function App() {
 
   return (
     <div className="app-layout" id="app-layout">
+      <a className="skip-link" href="#chat-input">{t("skipToInput")}</a>
       <Sidebar
         isOpen={sidebarOpen}
         onToggle={toggleSidebar}
@@ -132,6 +133,7 @@ export default function App() {
       />
 
       <main className="main-area" id="main-area">
+        <h1 className="sr-only">{t("appName")} - {t("appTagline")}</h1>
         <header className="top-bar" id="top-bar">
           <button
             className="icon-btn menu-btn"

@@ -70,6 +70,16 @@ describe("static pages", () => {
   });
 });
 
+describe("chat page accessibility basics", () => {
+  it("has exactly one h1, a skip link to the composer and a labelled sidebar", () => {
+    const { container } = renderAt("/", "en");
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector('a.skip-link[href="#chat-input"]')).not.toBeNull();
+    expect(container.querySelector("#chat-input")).not.toBeNull();
+    expect(screen.getByRole("complementary", { name: "Chat History" })).not.toBeNull();
+  });
+});
+
 describe("locale parity", () => {
   it("has the same keys in Thai and English", () => {
     const en = Object.keys(locales.en).sort();
