@@ -611,7 +611,7 @@
   width: 100%;
   max-width: var(--column);
   margin: 0 auto;
-  padding: 8px 16px 12px;
+  padding: 8px 16px max(12px, env(safe-area-inset-bottom));
 }
 
 .input-container {
@@ -753,8 +753,9 @@
 }
 
 .send-btn:disabled {
-  background: var(--border);
-  color: var(--muted);
+  background: transparent;
+  border: 1px dashed var(--slate);
+  color: var(--slate);
   cursor: not-allowed;
 }
 
@@ -769,6 +770,7 @@
 
 .input-status {
   display: flex;
+  min-height: 1.6em;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 16px;
