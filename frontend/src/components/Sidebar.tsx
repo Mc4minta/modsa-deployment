@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
-import logoSvg from "../assets/logo.svg";
+import Wordmark from "./Wordmark";
 import type { ChatListItem } from "../types";
 
 function groupChatsByDate(chatList: ChatListItem[]) {
@@ -138,6 +139,7 @@ export default function Sidebar({
               aria-current={chat.id === activeSessionId ? "true" : undefined}
               aria-controls="chat-panel"
               aria-label={chat.title}
+              title={chat.title}
             >
               <span className="history-item-content">
                 <span className="history-title">{chat.title}</span>
@@ -187,16 +189,13 @@ export default function Sidebar({
       >
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <img src={logoSvg} alt="MOD-SA" className="sidebar-logo" />
-            <div className="sidebar-brand-text">
-              <span className="sidebar-app-name">{t("appName")}</span>
-              <span className="sidebar-tagline">{t("appTagline")}</span>
-            </div>
+            <Wordmark />
+            <span className="sidebar-tagline">{t("appTagline")}</span>
           </div>
           <button
             ref={closeButtonRef}
             type="button"
-            className="sidebar-close"
+            className="icon-btn sidebar-close"
             onClick={onToggle}
             id="sidebar-close"
             aria-label={t("close")}
@@ -219,7 +218,10 @@ export default function Sidebar({
           <div className="sidebar-section-title">{t("chatHistory")}</div>
           <div className="history-list" id="history-list" role="list">
             {chatList.length === 0 ? (
-              <div className="history-empty">{t("noHistory")}</div>
+              <div className="history-empty">
+                <strong>{t("noHistory")}</strong>
+                <span>{t("noHistoryHint")}</span>
+              </div>
             ) : (
               <>
                 {renderGroup("today", t("today"), groups.today)}
@@ -231,6 +233,11 @@ export default function Sidebar({
         </div>
 
         <div className="sidebar-footer">
+          <nav className="sidebar-links" aria-label={t("footerNav")}>
+            <Link className="sidebar-link" to="/about">{t("navAbout")}</Link>
+            <Link className="sidebar-link" to="/faq">{t("navFaq")}</Link>
+            <Link className="sidebar-link" to="/privacy">{t("navPrivacy")}</Link>
+          </nav>
           {chatList.length > 0 && (
             <button
               type="button"
