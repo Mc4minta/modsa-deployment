@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router-dom";
 import { LanguageProvider } from "../i18n/LanguageContext";
 import { ThemeProvider } from "../theme/ThemeContext";
 import AppRoutes from "../AppRoutes";
-import { SessionProvider } from "../mock/session";
 import locales from "../i18n/locales";
 
 function renderAt(path: string, lang?: "th" | "en") {
@@ -13,9 +12,7 @@ function renderAt(path: string, lang?: "th" | "en") {
     <ThemeProvider>
       <LanguageProvider>
         <MemoryRouter initialEntries={[path]}>
-          <SessionProvider>
-            <AppRoutes />
-          </SessionProvider>
+          <AppRoutes />
         </MemoryRouter>
       </LanguageProvider>
     </ThemeProvider>
