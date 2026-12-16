@@ -50,6 +50,13 @@ export interface ChatMetadata {
   preview?: string;
 }
 
+/** One earlier question and its answer, sent so a follow-up can be understood. */
+export interface HistoryTurn {
+  question: string;
+  answer: string;
+  docIds: string[];
+}
+
 export interface AskQuestionResponse {
   answer: string;
   sources: Source[];

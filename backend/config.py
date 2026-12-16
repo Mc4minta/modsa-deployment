@@ -81,6 +81,12 @@ class Settings(BaseSettings):
         alias="RETRIEVAL_MIN_RELEVANCE",
     )
 
+    # Use the earlier turns sent with a follow-up: one extra LLM call rewrites the
+    # question so it can be searched and answered on its own. false = ignore them.
+    chat_history_enabled: bool = Field(default=True, alias="CHAT_HISTORY_ENABLED")
+    # Seconds the rewrite call may take (no retries); on timeout the question is used as typed.
+    rewrite_timeout: float = Field(default=5.0, gt=0, alias="REWRITE_TIMEOUT")
+
     # Optional free text added to the prompt next to today's date, e.g.
     # "Current term: 1/2569 (Aug-Dec 2026). Next term: 2/2569." Update it each term.
     academic_term_note: str = Field(default="", alias="ACADEMIC_TERM_NOTE")

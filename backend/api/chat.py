@@ -20,6 +20,7 @@ def ask(request: AskRequest):
             get_settings(),
             request.question,
             request.pinned_doc_ids,
+            history=request.history,
         )
     except Exception as exc:
         logger.exception("Chat request failed")

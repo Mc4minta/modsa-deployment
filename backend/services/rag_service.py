@@ -15,6 +15,8 @@ from core.vectorstore import get_known_doc_ids, get_vector_store
 
 from prompts.rag_prompt import SYSTEM_PROMPT, escape_retrieved_context
 
+from services.query_rewrite import rewrite_question
+
 
 
 NO_VERIFIED_INFO_TH = (
@@ -291,12 +293,44 @@ def build_date_context(settings, now=None):
 
 
 
-def answer_question(settings, question, pinned_doc_ids=()):
+def plan_retrieval(settings, question, pinned_doc_ids, history):
+    """(search query, doc_ids to pin).
 
+    With history the question is rewritten to stand alone, and the pins come from
+    the turn it continues (none for a new topic). Without history, or when the
+    rewrite fails, the question and the client's pins are used unchanged.
+    """
+
+    if not history:
+        return question, pinned_doc_ids
+
+    rewrite = rewrite_question(settings, question, history)
+
+    if rewrite is None:
+        return question, pinned_doc_ids
+
+    pins = history[rewrite.turn - 1].doc_ids if rewrite.turn else []
+
+    # A rewrite that fills in a missing subject is longer than the question. One
+    # that is not only reworded it, and the model sometimes misspells names doing
+    # that, so keep what the user typed.
+    query = rewrite.query if len(rewrite.query) > len(question) else question
+
+    return query, pins
+
+
+
+def answer_question(settings, question, pinned_doc_ids=(), history=()):
+
+
+    if history and not settings.chat_history_enabled:
+        history = ()
+
+    search_query, pinned_doc_ids = plan_retrieval(settings, question, pinned_doc_ids, history)
 
     docs = retrieve_documents(
         settings,
-        question,
+        search_query,
         known_pinned_doc_ids(settings, pinned_doc_ids),
     )
 
@@ -320,6 +354,15 @@ def answer_question(settings, question, pinned_doc_ids=()):
     )
 
 
+    # The answer model never sees the earlier turns: with them it quoted figures
+    # from old answers and talked about the conversation. The rewritten question
+    # carries the missing subject instead.
+    user_message = question
+
+    if search_query != question:
+        user_message = f"{question}\n\nThe same question written out in full: {search_query}"
+
+
     llm = build_llm(settings)
 
 
@@ -330,7 +373,7 @@ def answer_question(settings, question, pinned_doc_ids=()):
                 content=prompt
             ),
             HumanMessage(
-                content=question
+                content=user_message
             )
         ]
     )

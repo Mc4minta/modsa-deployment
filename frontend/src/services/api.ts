@@ -5,7 +5,7 @@
  * does not keep a module-global AbortController, so one request cannot clear
  * or abort another request by accident.
  */
-import type { AskQuestionResponse, Source } from "../types";
+import type { AskQuestionResponse, HistoryTurn, Source } from "../types";
 
 const configuredApiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const API_URL = configuredApiUrl || (import.meta.env.DEV ? "http://localhost:8000" : "/api");
@@ -13,6 +13,10 @@ const DEFAULT_TIMEOUT_MS = 45_000;
 const MAX_ANSWER_LENGTH = 100_000;
 export const MAX_DOC_IDS = 10; // keep in sync with MAX_PINNED_DOC_IDS in backend/schemas/chat.py
 const MAX_DOC_ID_LENGTH = 200;
+// Keep in sync with MAX_HISTORY_* in backend/schemas/chat.py.
+export const MAX_HISTORY_TURNS = 3;
+const MAX_HISTORY_QUESTION_LENGTH = 500;
+const MAX_HISTORY_ANSWER_LENGTH = 600;
 
 export type ApiErrorCode =
   | "UNKNOWN"
@@ -129,6 +133,19 @@ export function normalizeDocIds(value: unknown): string[] {
   return [...new Set(ids)].slice(0, MAX_DOC_IDS);
 }
 
+/** Cut by code points, so an emoji is never split in half. */
+function clip(text: string, length: number): string {
+  return Array.from(text).slice(0, length).join("");
+}
+
+function historyPayload(history: HistoryTurn[]) {
+  return history.slice(-MAX_HISTORY_TURNS).map((turn) => ({
+    question: clip(turn.question, MAX_HISTORY_QUESTION_LENGTH),
+    answer: clip(turn.answer, MAX_HISTORY_ANSWER_LENGTH),
+    doc_ids: normalizeDocIds(turn.docIds),
+  }));
+}
+
 export function normalizeChatResponse(data: unknown): AskQuestionResponse {
   if (!isPlainObject(data) || typeof data.answer !== "string") {
     throw new ApiError("The server returned an invalid answer.", {
@@ -200,11 +217,13 @@ export interface AskQuestionOptions {
   timeoutMs?: number;
   /** doc_ids the previous answer used, so a vague follow-up is searched in the same documents. */
   pinnedDocIds?: string[];
+  /** Earlier turns of this chat, oldest first. */
+  history?: HistoryTurn[];
 }
 
 export async function askQuestion(
   question: string,
-  { signal, timeoutMs = DEFAULT_TIMEOUT_MS, pinnedDocIds = [] }: AskQuestionOptions = {}
+  { signal, timeoutMs = DEFAULT_TIMEOUT_MS, pinnedDocIds = [], history = [] }: AskQuestionOptions = {}
 ): Promise<AskQuestionResponse> {
   if (typeof question !== "string" || !question.trim()) {
     throw new ApiError("Question cannot be empty.", { code: "VALIDATION", status: 422 });
@@ -221,6 +240,7 @@ export async function askQuestion(
           question: question.trim(),
           // Only sent when there is something to pin, so the request is unchanged otherwise.
           ...(pinnedDocIds.length > 0 ? { pinned_doc_ids: normalizeDocIds(pinnedDocIds) } : {}),
+          ...(history.length > 0 ? { history: historyPayload(history) } : {}),
         }),
         signal: composed.signal,
       });

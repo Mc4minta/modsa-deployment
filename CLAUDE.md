@@ -55,14 +55,14 @@ Do not add `utils/`, `database/`, or `models/` unless clearly needed. Do not put
 
 **Indexing data flow:** source files (chunk JSON / PDF / text) → `pipeline/loaders` → `pipeline/chunking` (skipped if already `_prechunked`) → batched embeddings → Chroma (`CHROMA_DIR`/`CHROMA_COLLECTION`).
 
-**Q&A data flow:** `POST /chat/ask` → `services/rag_service` → `core/vectorstore` retrieve → `prompts/rag_prompt` + `core/llm` → `{answer, sources}`.
+**Q&A data flow:** `POST /chat/ask` → `services/rag_service` → (with history: `services/query_rewrite` rewrites the follow-up and picks the pins) → `core/vectorstore` retrieve → `prompts/rag_prompt` + `core/llm` → `{answer, sources}`.
 
 **API endpoints:**
 
 | Method | Path | Body/headers | Response |
 |---|---|---|---|
 | GET | `/health` | — | `{status, ingestion}` |
-| POST | `/chat/ask` | `{"question": "...", "pinned_doc_ids": []}` (pins optional: doc_ids the previous answer used) | `{answer, sources, doc_ids}` |
+| POST | `/chat/ask` | `{"question": "...", "pinned_doc_ids": [], "history": []}` (both optional; pins: doc_ids the previous answer used; history: up to 3 `{question, answer, doc_ids}`) | `{answer, sources, doc_ids}` |
 | POST | `/admin/reindex` | optional `X-Admin-Key` | ingest result dict |
 
 Startup lifespan in `main.py` runs `ingest_sources` (skips rebuild if source manifest fingerprint unchanged, unless `force=True`).

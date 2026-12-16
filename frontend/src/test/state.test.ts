@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatReducer, deriveChatList, lastDocIds } from "../hooks/useChatController";
+import { chatReducer, deriveChatList, lastDocIds, recentHistory } from "../hooks/useChatController";
 import type { ChatRecord, Message, Source } from "../types";
 
 function stateWithChat(chatId = "chat-a") {
@@ -55,6 +55,23 @@ describe("pinned documents for follow-up questions", () => {
     expect(lastDocIds([answer("a1", ["d1"]), user("q2"), answer("a2")])).toEqual([]);
     expect(lastDocIds([answer("a1", ["d1"]), user("q2"), answer("e", undefined, "error")])).toEqual(["d1"]);
     expect(lastDocIds([answer("a1", ["d1"]), user("q2"), answer("s", undefined, "stopped")])).toEqual(["d1"]);
+  });
+
+  it("builds history from the last three answered turns, skipping failed ones", () => {
+    const messages = [
+      user("q1"), answer("a1", ["d1"]),
+      user("q2"), answer("e", undefined, "error"),
+      user("q3"), answer("a3"),
+      user("q4"), answer("a4", ["d4"]),
+      user("q5"), answer("a5", ["d5"]),
+    ];
+    expect(recentHistory(messages)).toEqual([
+      { question: "q3", answer: "a3", docIds: [] },
+      { question: "q4", answer: "a4", docIds: ["d4"] },
+      { question: "q5", answer: "a5", docIds: ["d5"] },
+    ]);
+    expect(recentHistory([])).toEqual([]);
+    expect(recentHistory([user("q1"), answer("s", undefined, "stopped")])).toEqual([]);
   });
 });
 

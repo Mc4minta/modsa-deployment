@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
-import { askQuestion, ApiError } from "../services/api";
+import { askQuestion, ApiError, MAX_HISTORY_TURNS } from "../services/api";
 import {
   deleteChat as deleteStoredChat,
   clearAllChats,
@@ -8,7 +8,7 @@ import {
   loadChats,
   saveChat,
 } from "../utils/storage";
-import type { ChatListItem, ChatRecord, Message, Source, StorageErrorInfo } from "../types";
+import type { ChatListItem, ChatRecord, HistoryTurn, Message, Source, StorageErrorInfo } from "../types";
 
 function stripMarkdown(text: string): string {
   return text
@@ -330,6 +330,18 @@ export function lastDocIds(messages: Message[]): string[] {
   return [];
 }
 
+/** The latest answered question/answer pairs, oldest first. Failed or stopped turns are skipped. */
+export function recentHistory(messages: Message[]): HistoryTurn[] {
+  const turns: HistoryTurn[] = [];
+  for (let i = messages.length - 1; i > 0 && turns.length < MAX_HISTORY_TURNS; i--) {
+    const answer = messages[i];
+    const question = messages[i - 1];
+    if (answer.role !== "assistant" || answer.status !== "success" || question.role !== "user") continue;
+    turns.unshift({ question: question.content, answer: answer.content, docIds: answer.docIds ?? [] });
+  }
+  return turns;
+}
+
 function errorMessageFor(error: unknown, fallback: string): string {
   if (error instanceof ApiError && error.code === "VALIDATION") return error.message;
   return fallback;
@@ -417,7 +429,9 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
       if (!trimmed || current.activeRequests[chatId] || requestRefs.current.has(chatId)) return false;
 
       // Read before START_REQUEST adds the new messages.
-      const pinnedDocIds = lastDocIds(current.chatsById[chatId]?.messages ?? []);
+      const previousMessages = current.chatsById[chatId]?.messages ?? [];
+      const pinnedDocIds = lastDocIds(previousMessages);
+      const history = recentHistory(previousMessages);
       const requestId = generateId();
       const pendingMessageId = generateId();
       const userMessageId = generateId();
@@ -434,7 +448,7 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
       });
 
       try {
-        const data = await askQuestion(trimmed, { signal: controller.signal, pinnedDocIds });
+        const data = await askQuestion(trimmed, { signal: controller.signal, pinnedDocIds, history });
         dispatch({
           type: "REQUEST_SUCCEEDED",
           requestId,

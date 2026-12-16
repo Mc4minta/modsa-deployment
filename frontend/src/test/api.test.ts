@@ -108,6 +108,19 @@ describe("chat API contract", () => {
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ question: "hello" });
   });
 
+  it("sends at most three clipped history turns, and none for a first question", async () => {
+    fetchMock.mockImplementation(() => Promise.resolve(jsonResponse({ answer: "ok", sources: [] })));
+    const turn = (n: number) => ({ question: `q${n}`, answer: "😀".repeat(700), docIds: [`d${n}`] });
+
+    await askQuestion("แล้วสมัครยังไง", { history: [turn(1), turn(2), turn(3), turn(4)] });
+    const { history } = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(history.map((item: { question: string }) => item.question)).toEqual(["q2", "q3", "q4"]);
+    expect(history[0]).toEqual({ question: "q2", answer: "😀".repeat(600), doc_ids: ["d2"] });
+
+    await askQuestion("hello", { history: [] });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ question: "hello" });
+  });
+
   it("maps caller cancellation to ABORT and timeout to TIMEOUT", async () => {
     fetchMock.mockImplementation((_: RequestInfo | URL, options: RequestInit & { signal: AbortSignal }) => new Promise((resolve, reject) => {
       options.signal.addEventListener("abort", () => {
