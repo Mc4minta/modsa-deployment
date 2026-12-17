@@ -62,3 +62,12 @@ def build_rewrite_llm(settings: Settings) -> ChatOpenAI:
         _rewrite_llm = _chat_model(settings, settings.rewrite_timeout, 0, REWRITE_MAX_TOKENS)
 
     return _rewrite_llm
+
+
+def build_jev(settings: Settings) -> ChatOpenAI:
+    """Use the generation gateway with an independent Qwen output budget."""
+    return build_llm(settings).bind(
+        model="qwen3.8-27b",
+        max_tokens=settings.jev_max_tokens,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )

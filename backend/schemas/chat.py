@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -26,18 +27,30 @@ _SECRET_PATTERNS = (
 
 # Block actual values, not topics: "ลืมรหัสผ่านทำยังไง" is a normal question,
 # "รหัสผ่านคือ abc123" is not. Keep in sync with frontend/src/utils/guards.ts.
-_THAI_SECRET_PATTERNS = (
+_PERSONAL_VALUE_PATTERNS = (
+    # Bare mention is enough for an API key (unusual for this assistant either way);
+    # a password only counts once an actual (ASCII) value follows it, so
+    # "รหัสผ่านคืออะไร" (Thai "what is...") stays a normal question.
     r"คีย์\s*API",
     r"รหัสผ่าน(?:\s*ของ(?:ฉัน|ผม|หนู|เรา))?\s*(?:คือ|[:=])\s*[!-~]+",
-    # 13-digit national ID anywhere in the text, with optional spaces or dashes between digits
-    r"(?<!\d)\d(?:[\s-]?\d){12}(?!\d)",
+    r"(?<!\w)[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    # 13-digit national ID anywhere in the text, with optional spaces/dots/dashes between digits
+    r"(?<!\d)\d(?:[\s.-]*\d){12}(?![\s.-]*\d)",
+    r"(?<!\d)(?:\+66[\s.-]*|0)[689](?:[\s.-]*\d){8}(?!\d)",
+    # Student ID: only flagged with an explicit value marker, so a question that
+    # just includes the number in passing ("ลงทะเบียนไม่ได้") stays allowed.
+    r"(?:รหัสนักศึกษา|เลขประจำตัวนักศึกษา|student\s*(?:id|number))\s*(?:ของ(?:ฉัน|ผม|หนู|ดิฉัน))?\s*(?:คือ|is\b|[:=])\s*\d(?:[\s-]*\d){5,}",
+    r"(?:ชื่อของฉันคือ|ชื่อจริงของฉันคือ|ผมชื่อ|หนูชื่อ|ดิฉันชื่อ|my name is\b)\s*[^\W\d_]",
 )
 
 
 def _contains_sensitive_input(question: str) -> bool:
+    normalized = unicodedata.normalize("NFKC", question)
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Cf")
+    normalized = "".join(str(unicodedata.decimal(char)) if char.isdecimal() else char for char in normalized)
     return any(
-        re.search(pattern, question, flags=re.IGNORECASE)
-        for pattern in (*_SECRET_PATTERNS, *_THAI_SECRET_PATTERNS)
+        re.search(pattern, normalized, flags=re.IGNORECASE)
+        for pattern in (*_SECRET_PATTERNS, *_PERSONAL_VALUE_PATTERNS)
     )
 
 

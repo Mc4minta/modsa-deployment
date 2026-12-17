@@ -1,7 +1,9 @@
 import logging
 import re
 from datetime import datetime, timedelta, timezone
+from itertools import zip_longest
 
+from langchain_core.documents import Document
 from langchain_core.messages import (
     SystemMessage,
     HumanMessage
@@ -9,35 +11,38 @@ from langchain_core.messages import (
 
 logger = logging.getLogger(__name__)
 
-from core.llm import build_llm
+from core.llm import build_jev, build_llm
 from core.hybrid import get_hybrid_index
 from core.vectorstore import get_known_doc_ids, get_vector_store
 
-from prompts.rag_prompt import SYSTEM_PROMPT, escape_retrieved_context
+from prompts.rag_prompt import SYSTEM_PROMPT, clean_answer_preamble, escape_retrieved_context
+from services.question_jev import (
+    classify,
+    confirm_off_topic,
+    evidence_query,
+    may_have_multiple_requests,
+    query_key,
+)
 
 from services.query_rewrite import rewrite_question
 
 
 
 NO_VERIFIED_INFO_TH = (
-    "ขออภัยครับ/ค่ะ ตอนนี้ผมยังไม่พบข้อมูลยืนยันจากฐานความรู้ที่เกี่ยวข้องกับคำถามนี้ "
-    "แนะนำให้ตรวจสอบกับหน่วยงานของ KMUTT ที่เกี่ยวข้องโดยตรง"
+    "ตอนนี้ยังยืนยันคำตอบไม่ได้ กรุณาตรวจสอบกับหน่วยงานของ KMUTT ที่เกี่ยวข้องโดยตรง"
 )
 
 
 NO_VERIFIED_INFO_EN = (
-    "Sorry, I do not have enough verified information in the knowledge base to answer this confidently. "
+    "I can’t confirm the answer. "
     "Please confirm with the relevant KMUTT office."
 )
 
 
 
 def is_thai_text(text: str):
-
-    return any(
-        "\u0E00" <= char <= "\u0E7F"
-        for char in text
-    )
+    unquoted = re.sub(r'"[^"]*"|“[^”]*”', "", text)
+    return bool(re.search(r"[ก-ฮ]", unquoted.strip() or text))
 
 
 
@@ -224,6 +229,72 @@ def source_summary(docs):
 
 
 
+def merge_documents(*groups: list[Document]) -> list[Document]:
+    """Interleave search results so neither subquestion crowds out the other."""
+    seen = set()
+    merged = []
+    for row in zip_longest(*groups):
+        for doc in row:
+            if doc is None:
+                continue
+            key = (doc.metadata.get("source"), doc.metadata.get("page"), doc.page_content)
+            if key not in seen:
+                seen.add(key)
+                merged.append(doc)
+    return merged
+
+
+def retrieve_with_jev(settings, question: str, pinned_doc_ids=()) -> list[Document] | None:
+    """Return None for confirmed off-topic. Fall back to the original top-k on errors.
+
+    `question` is the search query (already rewritten for a follow-up, if any);
+    `pinned_doc_ids` is threaded through every sub-search so JEV's split and
+    follow-up searches stay subject to the same pin-based filtering as a plain
+    retrieval.
+    """
+    original_docs = None
+    stage = "route"
+    try:
+        jev = build_jev(settings)
+        decision = classify(jev, question)
+        if decision.route == "out":
+            stage = "confirm_scope"
+            if not may_have_multiple_requests(question) and confirm_off_topic(jev, question):
+                logger.info("JEV route=out")
+                return None
+            logger.info("JEV scope rejection not confirmed; using original search")
+            decision = None
+
+        stage = "initial_retrieval"
+        searches = decision.queries if decision and decision.route == "split" else [question]
+        if len(searches) == 2:
+            docs = merge_documents(
+                *(retrieve_documents(settings, query, pinned_doc_ids) for query in searches)
+            )
+        else:
+            original_docs = retrieve_documents(settings, question, pinned_doc_ids)
+            docs = original_docs
+            if decision is None:
+                return docs
+
+        stage = "evidence_review"
+        evidence = format_context(docs)[:24_000]
+        follow_up = evidence_query(jev, question, searches, evidence)
+        if follow_up and query_key(follow_up) not in {query_key(q) for q in [question, *searches]}:
+            stage = "follow_up"
+            docs = merge_documents(docs, retrieve_documents(settings, follow_up, pinned_doc_ids))
+            logger.info("JEV route=%s follow_up=true", decision.route)
+        else:
+            logger.info("JEV route=%s follow_up=false", decision.route)
+        return docs
+    except Exception as exc:
+        # Validation and gateway errors can contain user/passage text. Log only class and stage.
+        logger.info("JEV fallback stage=%s exception=%s", stage, type(exc).__name__)
+    if original_docs is not None:
+        return original_docs
+    return retrieve_documents(settings, question, pinned_doc_ids)
+
+
 _SOURCES_LINE = re.compile(
     r"^\W*SOURCES\s*:\s*(none|[\[\]\d\s,]+?)\W*$",
     flags=re.IGNORECASE | re.MULTILINE,
@@ -322,17 +393,34 @@ def plan_retrieval(settings, question, pinned_doc_ids, history):
 
 def answer_question(settings, question, pinned_doc_ids=(), history=()):
 
+    greeting = question.casefold().strip(" !?.…")
+    if greeting in {"hello", "hi", "hey", "สวัสดี", "สวัสดีครับ", "สวัสดีค่ะ", "สวัสดีคะ"}:
+        answer = (
+            "สวัสดีครับ มีเรื่องงานกิจการนักศึกษาของ มจธ. ที่อยากสอบถามไหมครับ"
+            if is_thai_text(question)
+            else "Hello! What would you like to know about student affairs at KMUTT?"
+        )
+        return {"answer": answer, "sources": [], "doc_ids": []}
 
     if history and not settings.chat_history_enabled:
         history = ()
 
     search_query, pinned_doc_ids = plan_retrieval(settings, question, pinned_doc_ids, history)
+    known_pins = known_pinned_doc_ids(settings, pinned_doc_ids)
 
-    docs = retrieve_documents(
-        settings,
-        search_query,
-        known_pinned_doc_ids(settings, pinned_doc_ids),
+    docs = (
+        retrieve_with_jev(settings, search_query, known_pins)
+        if getattr(settings, "jev_enabled", False)
+        else retrieve_documents(settings, search_query, known_pins)
     )
+
+    if docs is None:
+        answer = (
+            "ผมช่วยตอบเรื่องกิจการนักศึกษาและบริการของ มจธ. ได้ครับ"
+            if is_thai_text(question)
+            else "I can help with KMUTT student affairs and university services."
+        )
+        return {"answer": answer, "sources": [], "doc_ids": []}
 
 
     if not docs:
@@ -378,7 +466,8 @@ def answer_question(settings, question, pinned_doc_ids=(), history=()):
         ]
     )
 
-    answer, cited = split_sources_line(response.content or "", len(docs))
+    raw_answer = clean_answer_preamble(response.content) if isinstance(response.content, str) else ""
+    answer, cited = split_sources_line(raw_answer, len(docs))
     if not answer:
         response_metadata = getattr(response, "response_metadata", {})
         finish_reason = response_metadata.get("finish_reason")

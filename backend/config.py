@@ -39,6 +39,9 @@ class Settings(BaseSettings):
         gt=0,
         alias="LLM_MAX_TOKENS",
     )
+    jev_enabled: bool = Field(default=False, alias="JEV_ENABLED")
+    jev_max_tokens: int = Field(default=1024, ge=128, le=8192, alias="JEV_MAX_TOKENS")
+    chat_api_key: str | None = Field(default=None, alias="CHAT_API_KEY")
 
     embedding_provider: Literal["ollama", "huggingface", "openai"] = Field(
         default="ollama",
