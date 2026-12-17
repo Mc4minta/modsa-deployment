@@ -1,4 +1,5 @@
 import re
+import unicodedata
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -14,26 +15,24 @@ _SECRET_PATTERNS = (
     r"\bprivate[ _-]?key\s*[:=]\s*\S+",
 )
 
-_THAI_SENSITIVE_TERMS = (
-    "เลขบัตรประชาชน",
-    "เลขประจำตัวประชาชน",
-    "หมายเลขบัตรประชาชน",
-    "บัตรประชาชน",
-    "รหัสผ่าน",
-    "คีย์ API",
+_PERSONAL_VALUE_PATTERNS = (
+    r"(?<!\w)[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    r"(?<!\d)\d(?:[\s.-]*\d){12}(?![\s.-]*\d)",
+    r"(?<!\d)(?:\+66[\s.-]*|0)[689](?:[\s.-]*\d){8}(?!\d)",
+    r"(?:รหัสนักศึกษา|เลขประจำตัวนักศึกษา|student\s*(?:id|number))\s*(?:ของ(?:ฉัน|ผม|หนู|ดิฉัน))?\s*(?:คือ|is\b|[:=])?\s*\d(?:[\s-]*\d){5,}",
+    r"(?:ชื่อของฉันคือ|ชื่อจริงของฉันคือ|ผมชื่อ|หนูชื่อ|ดิฉันชื่อ|my name is\b)\s*[^\W\d_]",
+    r"(?:รหัสผ่าน|คีย์\s*API)\s*(?:คือ|[:=])\s*\S+",
 )
 
 
 def _contains_sensitive_input(question: str) -> bool:
-    if any(re.search(pattern, question, flags=re.IGNORECASE) for pattern in _SECRET_PATTERNS):
-        return True
-    if any(term.casefold() in question.casefold() for term in _THAI_SENSITIVE_TERMS):
-        return True
-    if re.search(r"คีย์\s*API", question, flags=re.IGNORECASE):
-        return True
-
-    digits = re.sub(r"[\s-]", "", question)
-    return len(digits) == 13 and digits.isdigit() and bool(re.search(r"(?:\d[\s-]*){13}", question))
+    normalized = unicodedata.normalize("NFKC", question)
+    normalized = "".join(char for char in normalized if unicodedata.category(char) != "Cf")
+    normalized = "".join(str(unicodedata.decimal(char)) if char.isdecimal() else char for char in normalized)
+    return any(
+        re.search(pattern, normalized, flags=re.IGNORECASE)
+        for pattern in (*_SECRET_PATTERNS, *_PERSONAL_VALUE_PATTERNS)
+    )
 
 
 class AskRequest(BaseModel):

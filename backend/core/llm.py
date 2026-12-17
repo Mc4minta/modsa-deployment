@@ -28,8 +28,17 @@ def build_llm(settings: Settings) -> ChatOpenAI:
                 },
             }
         if settings.llm_max_tokens is not None:
-            kwargs["model_kwargs"] = {"max_tokens": settings.llm_max_tokens}
+            kwargs["max_tokens"] = settings.llm_max_tokens
 
         _llm = ChatOpenAI(**kwargs)
 
     return _llm
+
+
+def build_jev(settings: Settings):
+    """Use the generation gateway with an independent Qwen output budget."""
+    return build_llm(settings).bind(
+        model="qwen3.8-27b",
+        max_tokens=settings.jev_max_tokens,
+        extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+    )
