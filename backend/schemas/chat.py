@@ -1,10 +1,20 @@
 import re
 import unicodedata
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 MAX_QUESTION_LENGTH = 1500
+MAX_PINNED_DOC_IDS = 10
+MAX_DOC_ID_LENGTH = 200
+# Earlier turns of the chat, sent with a follow-up. Keep these three in sync with
+# frontend/src/services/api.ts; the sizes also keep the body under nginx's 32k.
+MAX_HISTORY_TURNS = 3
+MAX_HISTORY_QUESTION_LENGTH = 500
+MAX_HISTORY_ANSWER_LENGTH = 600
+
+DocIds = list[Annotated[str, Field(max_length=MAX_DOC_ID_LENGTH)]]
 
 _SECRET_PATTERNS = (
     r"\b(?:password|passwd|pwd)\s*[:=]\s*\S+",
@@ -15,13 +25,16 @@ _SECRET_PATTERNS = (
     r"\bprivate[ _-]?key\s*[:=]\s*\S+",
 )
 
+# Block actual values, not topics: "ลืมรหัสผ่านทำยังไง" is a normal question,
+# "รหัสผ่านคือ abc123" is not. Keep in sync with frontend/src/utils/guards.ts.
 _PERSONAL_VALUE_PATTERNS = (
     r"(?<!\w)[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
+    # 13-digit national ID anywhere in the text, with optional spaces or dashes between digits
     r"(?<!\d)\d(?:[\s.-]*\d){12}(?![\s.-]*\d)",
     r"(?<!\d)(?:\+66[\s.-]*|0)[689](?:[\s.-]*\d){8}(?!\d)",
     r"(?:รหัสนักศึกษา|เลขประจำตัวนักศึกษา|student\s*(?:id|number))\s*(?:ของ(?:ฉัน|ผม|หนู|ดิฉัน))?\s*(?:คือ|is\b|[:=])?\s*\d(?:[\s-]*\d){5,}",
     r"(?:ชื่อของฉันคือ|ชื่อจริงของฉันคือ|ผมชื่อ|หนูชื่อ|ดิฉันชื่อ|my name is\b)\s*[^\W\d_]",
-    r"(?:รหัสผ่าน|คีย์\s*API)\s*(?:คือ|[:=])\s*\S+",
+    r"(?:รหัสผ่าน(?:\s*ของ(?:ฉัน|ผม|หนู|เรา))?|คีย์\s*API)\s*(?:คือ|[:=])\s*[!-~]+",
 )
 
 
@@ -35,10 +48,44 @@ def _contains_sensitive_input(question: str) -> bool:
     )
 
 
+class HistoryTurn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    answer: str
+    # doc_ids that answer used.
+    doc_ids: DocIds = Field(default_factory=list, max_length=MAX_PINNED_DOC_IDS)
+
+
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str = Field(min_length=1, max_length=MAX_QUESTION_LENGTH)
+    # doc_ids the previous answer used, sent back so a follow-up such as
+    # "แล้วสมัครยังไง" is searched in the same documents. Unknown ids are
+    # ignored by the service, so a forged value cannot reach the prompt.
+    pinned_doc_ids: DocIds = Field(default_factory=list, max_length=MAX_PINNED_DOC_IDS)
+    # Previous question/answer pairs, oldest first. Used only to rewrite a
+    # follow-up; the answer prompt never sees them.
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=MAX_HISTORY_TURNS)
+
+    @field_validator("history")
+    @classmethod
+    def clean_history(cls, turns: list[HistoryTurn]) -> list[HistoryTurn]:
+        # History is sent to the LLM too (rewrite call). A turn with sensitive data is dropped
+        # rather than rejected, so one old message cannot break the whole chat.
+        return [
+            HistoryTurn(
+                question=turn.question[:MAX_HISTORY_QUESTION_LENGTH],
+                answer=turn.answer[:MAX_HISTORY_ANSWER_LENGTH],
+                doc_ids=turn.doc_ids,
+            )
+            for turn in turns
+            if not (
+                _contains_sensitive_input(turn.question)
+                or _contains_sensitive_input(turn.answer)
+            )
+        ]
 
     @field_validator("question", mode="before")
     @classmethod
@@ -60,3 +107,5 @@ class AskRequest(BaseModel):
 class AskResponse(BaseModel):
     answer: str
     sources: list[dict[str, object]]
+    # doc_ids the answer actually used; empty when the model did not say.
+    doc_ids: list[str] = Field(default_factory=list)

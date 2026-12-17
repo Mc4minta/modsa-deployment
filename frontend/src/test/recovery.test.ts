@@ -39,6 +39,7 @@ describe("request and persistence recovery", () => {
     await expect(askQuestion("retry me")).resolves.toEqual({
       answer: "Recovered",
       sources: [],
+      docIds: [],
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });

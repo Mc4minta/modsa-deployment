@@ -30,6 +30,22 @@ describe("versioned chat storage", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps doc_ids on saved messages and drops invalid ones", () => {
+    saveChat("with-ids", [
+      message("1", "question", "user"),
+      { ...message("2", "answer"), docIds: ["d1", "d2"] },
+    ]);
+    expect(loadChats()["with-ids"].messages[1].docIds).toEqual(["d1", "d2"]);
+
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        bad: { messages: [{ ...message("2"), docIds: ["ok", 5, null, "x".repeat(201)] }] },
+      })
+    );
+    expect(loadChats().bad.messages[0].docIds).toEqual(["ok"]);
+  });
+
   it("migrates the original unversioned map and filters pending messages", () => {
     window.localStorage.setItem(
       STORAGE_KEY,
