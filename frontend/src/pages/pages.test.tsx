@@ -53,7 +53,7 @@ describe("static pages", () => {
     const nav = screen.getByRole("navigation", { name: "Main navigation" });
     expect(nav.querySelector('a[href="/faq"]')).not.toBeNull();
     expect(nav.querySelector('a[href="/privacy"]')).not.toBeNull();
-    expect(nav.querySelector('a[href="/"]')).not.toBeNull();
+    expect(nav.querySelector('a[href="/chat"]')).not.toBeNull();
     expect(nav.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/about");
   });
 
@@ -63,10 +63,15 @@ describe("static pages", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("เกี่ยวกับ MOD-SA");
   });
 
-  it("shows the chat at / and redirects unknown paths there", () => {
+  it("shows the chat at /chat", () => {
+    renderAt("/chat", "en");
+    expect(screen.getByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
+  });
+
+  it("shows the landing page at / and redirects unknown paths there", () => {
     renderAt("/does-not-exist", "en");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("MOD-SA");
-    expect(screen.getByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Chat now" })).not.toBeNull();
   });
 });
 
@@ -83,9 +88,25 @@ describe("portal screens are off by default", () => {
   });
 });
 
+describe("landing page", () => {
+  it("has exactly one h1 and links to chat, about and faq", () => {
+    const { container } = renderAt("/", "en");
+    expect(container.querySelectorAll("h1")).toHaveLength(1);
+    expect(container.querySelector('a[href="/chat"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/about"]')).not.toBeNull();
+    expect(container.querySelector('a[href="/faq"]')).not.toBeNull();
+  });
+
+  it("switches language from the hero", () => {
+    renderAt("/", "en");
+    fireEvent.click(screen.getByRole("button", { name: "Switch to Thai" }));
+    expect(screen.getByRole("link", { name: "เริ่มแชท" })).not.toBeNull();
+  });
+});
+
 describe("chat page accessibility basics", () => {
   it("has exactly one h1, a skip link to the composer and a labelled sidebar", () => {
-    const { container } = renderAt("/", "en");
+    const { container } = renderAt("/chat", "en");
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector('a.skip-link[href="#chat-input"]')).not.toBeNull();
     expect(container.querySelector("#chat-input")).not.toBeNull();

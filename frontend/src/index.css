@@ -1,50 +1,60 @@
 /* ============================================
-   MOD-SA design tokens (see "MOD-SA UI bible")
+   MOD-SA design tokens — MODSA Brand Kit v1.0 (navy/orange)
    Contrast notes (WCAG 2.x, checked from the hex values):
    - ink/muted/link on bg and surface: 4.7:1 or better, both themes
-   - white on primary: 4.6:1
-   - brand and slate are 3:1+ only: large text, icons, focus ring, borders
+   - white on primary (navy): 14.28:1
+   - brand-accent is 3:1+ only: large text, icons, focus ring, borders —
+     use --link (brand-accent-dark) for accent-colored text on light/dark bg
    ============================================ */
 :root {
-  --bg: #ffffff;
-  --surface: #f7f7f8;
-  --surface-hover: #eeeff1;
-  --border: #e3e5e8;
-  --ink: #1b1d21;
-  --muted: #5b626b;
-  --brand: #fa4616;
-  --primary: #d93a0f;
-  --primary-hover: #c93a10;
+  --bg: #f7f9fc;
+  --surface: #ffffff;
+  --surface-hover: #e9f0f6;
+  --border: #dce4ec;
+  --ink: #172c40;
+  --muted: #617286;
+  --brand: #f47745;
+  --primary: #172c40;
+  --primary-hover: #24455f;
   --on-primary: #ffffff;
-  --link: #c93a10;
-  --highlight: #ffc72c;
-  --on-highlight: #1b1d21;
-  --slate: #7b8189;
-  --danger: #b42318;
-  --focus: #fa4616;
+  --link: #b63c17;
+  --highlight: #f47745;
+  --on-highlight: #172c40;
+  --slate: #617286;
+  --danger: #b91c1c;
+  --focus: #f47745;
   --overlay: rgba(17, 18, 20, 0.45);
   --shadow: 0 8px 30px rgba(17, 18, 20, 0.12);
 
-  --radius-card: 12px;
-  --radius-button: 8px;
+  --sidebar-bg: #172c40;
+  --sidebar-fg: #ffffff;
+  --sidebar-fg-muted: rgba(255, 255, 255, 0.65);
+  --sidebar-fg-faint: rgba(255, 255, 255, 0.4);
+  --sidebar-border: rgba(255, 255, 255, 0.15);
+  --sidebar-hover: rgba(255, 255, 255, 0.08);
+  --sidebar-active: rgba(255, 255, 255, 0.14);
+  --sidebar-control-border: rgba(255, 255, 255, 0.25);
+
+  --radius-card: 16px;
+  --radius-button: 12px;
   --radius-chip: 999px;
-  --column: 768px;
-  --sidebar-w: 280px;
-  --topbar-h: 56px;
+  --column: 800px;
+  --sidebar-w: 260px;
+  --topbar-h: 64px;
   --touch: 44px;
   --fade: 150ms;
 
-  --font: "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Inter", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #141518;
-  --surface: #1d1f23;
-  --surface-hover: #272a2f;
-  --border: #2b2e34;
-  --ink: #ecedef;
-  --muted: #a6acb5;
+  --bg: #0e1826;
+  --surface: #16212f;
+  --surface-hover: #1e2b3c;
+  --border: #2b3b4d;
+  --ink: #ecf2f8;
+  --muted: #9fb0c2;
   --link: #ff8a5e;
   --danger: #ff8f85;
   --overlay: rgba(0, 0, 0, 0.6);

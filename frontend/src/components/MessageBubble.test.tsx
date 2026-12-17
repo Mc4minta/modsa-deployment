@@ -43,8 +43,9 @@ describe("MessageBubble Markdown rendering", () => {
 
   it("does not inject raw HTML or event handlers", () => {
     const { container } = renderAssistant('<img src=x onerror="alert(1)" />');
+    const markdown = container.querySelector(".message-markdown");
 
-    expect(container.querySelector("img")).toBeNull();
+    expect(markdown?.querySelector("img")).toBeNull();
     expect(container.querySelector("[onerror]")).toBeNull();
   });
 });

@@ -206,8 +206,8 @@ export default function InputArea({ onSend, isLoading, onStop, sessionId, draft 
               <rect x="3" y="3" width="10" height="10" rx="2" fill="currentColor" />
             </svg>
           ) : (
-            <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <path d="M3 9L15 3L9 15L8 10L3 9Z" fill="currentColor" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="/brand/icons/sprite.svg#send" />
             </svg>
           )}
         </button>

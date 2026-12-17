@@ -33,11 +33,11 @@ export default function StaticPage({ titleKey, children, wide = false }: StaticP
   return (
     <div className="page">
       <header className="page-header">
-        <Link to="/" className="wordmark-link" aria-label={`MOD-SA: ${t("navChat")}`}>
+        <Link to="/" className="wordmark-link" aria-label={`MOD-SA: ${t("navHome")}`}>
           <Wordmark />
         </Link>
         <nav className="page-nav" aria-label={t("navMain")}>
-          <Link to="/">{t("navChat")}</Link>
+          <Link to="/chat">{t("navChat")}</Link>
           {NAV.map((item) => (
             <NavLink key={item.to} to={item.to}>
               {t(item.key)}
@@ -52,7 +52,7 @@ export default function StaticPage({ titleKey, children, wide = false }: StaticP
       <main className={wide ? "page-main page-main-wide" : "page-main"} id="main-content">
         {children}
         <p className="page-cta">
-          <Link to="/">{t("backToChat")}</Link>
+          <Link to="/chat">{t("backToChat")}</Link>
         </p>
       </main>
       <footer className="page-footer">

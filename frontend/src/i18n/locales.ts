@@ -4,6 +4,7 @@ export type Lang = "en" | "th";
 // TODO(owner): Student Affairs must approve this wording, supply the official contact, and
 // decide server-side data retention before the Privacy page can be called final.
 const pageEn: Record<string, string> = {
+  navHome: "Home",
   navAbout: "About",
   navFaq: "FAQ",
   navPrivacy: "Privacy",
@@ -64,7 +65,69 @@ const pageEn: Record<string, string> = {
   privacyOpenH: "Still to be confirmed",
   privacyOpenP: "How long the server keeps question data, who can see it, and who to contact about your data will be added here once KMUTT Student Affairs confirms them.",
 };
+// Landing page copy. No login/account flow — every CTA goes straight to the chat.
+const landingEn: Record<string, string> = {
+  landingNavFeatures: "Features",
+  landingNavContact: "Contact",
+  landingChatNow: "Chat now",
+  landingBadgeNew: "New",
+  landingBadgeText: "Now answering in Thai and English",
+  landingHeroPre: "Ask MOD-SA",
+  landingHeroHighlight: "anything.",
+  landingHeroLine2: "Get a real answer back.",
+  landingHeroSubtext:
+    "MOD-SA helps KMUTT students navigate registration, scholarships, tuition, dorms, and the academic calendar — instantly, with no account required.",
+  landingCtaStart: "Start chatting",
+  landingCtaLearn: "Learn more",
+  landingCardUser: "When is the scholarship deadline?",
+  landingCardAi: "Applications close two weeks after the semester calendar is posted — want the exact date?",
+  landingCardSources: "SOURCES",
+  landingCardSource1: "Scholarship Handbook",
+  landingCardSource2: "Academic Calendar",
+  landingFeaturesHeading: "What MOD-SA covers",
+  landingFeature1Title: "Registration",
+  landingFeature1Body: "Deadlines, required documents, and step-by-step guidance.",
+  landingFeature2Title: "Scholarships",
+  landingFeature2Body: "Eligibility, application windows, and required forms.",
+  landingFeature3Title: "Dorms & welfare",
+  landingFeature3Body: "Housing applications, fees, and student support services.",
+  landingNoAccountsTitle: "No accounts, no setup",
+  landingNoAccountsBody:
+    "MOD-SA never asks for your name, email, or student ID. Just open the chat and ask — your history stays on your own device.",
+  landingNoAccountsCta: "Read the FAQ",
+};
+const landingTh: Record<string, string> = {
+  landingNavFeatures: "คุณสมบัติ",
+  landingNavContact: "ติดต่อ",
+  landingChatNow: "แชทเลย",
+  landingBadgeNew: "ใหม่",
+  landingBadgeText: "ตอบได้ทั้งภาษาไทยและอังกฤษแล้วตอนนี้",
+  landingHeroPre: "ถาม MOD-SA",
+  landingHeroHighlight: "ได้ทุกเรื่อง",
+  landingHeroLine2: "แล้วรับคำตอบที่ใช้งานได้จริง",
+  landingHeroSubtext:
+    "MOD-SA ช่วยนักศึกษา มจธ. เรื่องการลงทะเบียน ทุนการศึกษา ค่าเทอม หอพัก และปฏิทินการศึกษา — ได้ทันที ไม่ต้องมีบัญชี",
+  landingCtaStart: "เริ่มแชท",
+  landingCtaLearn: "ดูข้อมูลเพิ่มเติม",
+  landingCardUser: "ทุนการศึกษาหมดเขตเมื่อไหร่?",
+  landingCardAi: "การสมัครปิดรับสองสัปดาห์หลังประกาศปฏิทินภาคการศึกษา — อยากทราบวันที่แน่นอนไหม?",
+  landingCardSources: "แหล่งข้อมูล",
+  landingCardSource1: "คู่มือทุนการศึกษา",
+  landingCardSource2: "ปฏิทินการศึกษา",
+  landingFeaturesHeading: "สิ่งที่ MOD-SA ครอบคลุม",
+  landingFeature1Title: "การลงทะเบียน",
+  landingFeature1Body: "กำหนดการ เอกสารที่ต้องใช้ และคำแนะนำทีละขั้นตอน",
+  landingFeature2Title: "ทุนการศึกษา",
+  landingFeature2Body: "คุณสมบัติ ช่วงเวลาสมัคร และเอกสารที่ต้องใช้",
+  landingFeature3Title: "หอพักและสวัสดิการ",
+  landingFeature3Body: "การสมัครหอพัก ค่าธรรมเนียม และบริการสนับสนุนนักศึกษา",
+  landingNoAccountsTitle: "ไม่มีบัญชี ไม่ต้องตั้งค่า",
+  landingNoAccountsBody:
+    "MOD-SA ไม่ถามชื่อ อีเมล หรือรหัสนักศึกษา เพียงเปิดแชทแล้วถามได้เลย — ประวัติของคุณจะอยู่ในอุปกรณ์ของคุณเอง",
+  landingNoAccountsCta: "อ่านคำถามที่พบบ่อย",
+};
 const pageTh: Record<string, string> = {
+  navHome: "หน้าแรก",
   navAbout: "เกี่ยวกับ",
   navFaq: "คำถามที่พบบ่อย",
   navPrivacy: "ความเป็นส่วนตัว",
@@ -325,7 +388,7 @@ const locales: Record<Lang, Record<string, string>> = {
   },
 };
 
-Object.assign(locales.en, pageEn);
-Object.assign(locales.th, pageTh);
+Object.assign(locales.en, pageEn, landingEn);
+Object.assign(locales.th, pageTh, landingTh);
 
 export default locales;

@@ -5,10 +5,12 @@ import { ThemeProvider } from "./theme/ThemeContext";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { BrowserRouter } from "react-router-dom";
 import AppRoutes from "./AppRoutes";
-import "@fontsource/ibm-plex-sans-thai/thai-400.css";
-import "@fontsource/ibm-plex-sans-thai/thai-600.css";
-import "@fontsource/ibm-plex-sans-thai/latin-400.css";
-import "@fontsource/ibm-plex-sans-thai/latin-600.css";
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/noto-sans-thai/400.css";
+import "@fontsource/noto-sans-thai/600.css";
+import "@fontsource/noto-sans-thai/700.css";
 import "./index.css";
 
 createRoot(document.getElementById("root")!).render(
