@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useInView } from "../hooks/useInView";
 import LanguageSwitcher from "../components/LanguageSwitcher";
 import ThemeToggle from "../components/ThemeToggle";
 import Wordmark from "../components/Wordmark";
@@ -14,6 +15,8 @@ const FEATURES = [
 
 export default function LandingPage() {
   const { t } = useLanguage();
+  const features = useInView<HTMLDivElement>();
+  const noAccounts = useInView<HTMLDivElement>();
 
   useEffect(() => {
     const previous = document.title;
@@ -92,7 +95,10 @@ export default function LandingPage() {
       </div>
 
       <section className="landing-features" id="features">
-        <div className="landing-section-inner">
+        <div
+          ref={features.ref}
+          className={`landing-section-inner landing-reveal${features.inView ? " is-visible" : ""}`}
+        >
           <h2 className="landing-section-heading">{t("landingFeaturesHeading")}</h2>
           <div className="landing-feature-grid">
             {FEATURES.map((feature) => (
@@ -107,7 +113,10 @@ export default function LandingPage() {
       </section>
 
       <section className="landing-no-accounts-section">
-        <div className="landing-no-accounts">
+        <div
+          ref={noAccounts.ref}
+          className={`landing-no-accounts landing-reveal${noAccounts.inView ? " is-visible" : ""}`}
+        >
           <img src="/brand/mascot/help.svg" alt="" width={64} height={64} />
           <div className="landing-no-accounts-copy">
             <h2>{t("landingNoAccountsTitle")}</h2>

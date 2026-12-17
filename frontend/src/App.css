@@ -2057,11 +2057,149 @@
   filter: brightness(0) invert(1);
 }
 
+/* ---------- Landing animation ---------- */
+/* The global prefers-reduced-motion rule in index.css collapses every animation/transition
+   duration to ~0, so these effects already turn themselves off for that setting. */
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-16px);
+  }
+}
+
+.landing-hero-nav {
+  animation: landing-fade-up 0.5s ease both;
+}
+
+.landing-badge,
+.landing-hero-title,
+.landing-hero-subtext,
+.landing-hero-actions {
+  animation: landing-fade-up 0.6s ease both;
+}
+
+.landing-badge {
+  animation-delay: 0.05s;
+}
+
+.landing-hero-title {
+  animation-delay: 0.15s;
+}
+
+.landing-hero-subtext {
+  animation-delay: 0.25s;
+}
+
+.landing-hero-actions {
+  animation-delay: 0.35s;
+}
+
+.landing-card {
+  animation: landing-fade-up 0.7s ease 0.45s both;
+}
+
+.landing-deco {
+  animation: landing-float 7s ease-in-out infinite;
+}
+
+.landing-deco-dots {
+  animation-duration: 9s;
+  animation-delay: -2s;
+}
+
+.landing-deco-antenna {
+  animation-duration: 8s;
+  animation-delay: -4s;
+}
+
+.landing-btn,
+.landing-chat-now {
+  transition: filter var(--fade), background var(--fade), transform var(--fade);
+}
+
+.landing-btn:hover,
+.landing-chat-now:hover {
+  transform: translateY(-1px);
+}
+
+.landing-reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+
+.landing-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.landing-reveal .landing-feature-card {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+.landing-reveal.is-visible .landing-feature-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.landing-feature-card:nth-child(1) {
+  transition-delay: 0.05s;
+}
+
+.landing-feature-card:nth-child(2) {
+  transition-delay: 0.15s;
+}
+
+.landing-feature-card:nth-child(3) {
+  transition-delay: 0.25s;
+}
+
+.landing-feature-card {
+  transition: background var(--fade), border-color var(--fade), transform var(--fade), box-shadow var(--fade);
+}
+
+.landing-feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(23, 44, 64, 0.1);
+}
+
 @media (max-width: 640px) {
+  .landing-hero {
+    padding-bottom: 80px;
+  }
+
   .landing-hero-links {
     order: 3;
     width: 100%;
     justify-content: center;
+  }
+
+  .landing-deco-rings {
+    width: 90px;
+  }
+
+  .landing-deco-dots {
+    width: 160px;
+  }
+
+  .landing-card {
+    margin-top: -60px;
   }
 
   .landing-card-sources {
@@ -2075,6 +2213,16 @@
   .landing-no-accounts {
     text-align: center;
     justify-content: center;
+  }
+
+  .landing-section-heading {
+    font-size: 1.25rem;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .landing-card {
+    margin-top: -90px;
   }
 }
 
