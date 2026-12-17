@@ -28,13 +28,19 @@ _SECRET_PATTERNS = (
 # Block actual values, not topics: "ลืมรหัสผ่านทำยังไง" is a normal question,
 # "รหัสผ่านคือ abc123" is not. Keep in sync with frontend/src/utils/guards.ts.
 _PERSONAL_VALUE_PATTERNS = (
+    # Bare mention is enough for an API key (unusual for this assistant either way);
+    # a password only counts once an actual (ASCII) value follows it, so
+    # "รหัสผ่านคืออะไร" (Thai "what is...") stays a normal question.
+    r"คีย์\s*API",
+    r"รหัสผ่าน(?:\s*ของ(?:ฉัน|ผม|หนู|เรา))?\s*(?:คือ|[:=])\s*[!-~]+",
     r"(?<!\w)[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
-    # 13-digit national ID anywhere in the text, with optional spaces or dashes between digits
+    # 13-digit national ID anywhere in the text, with optional spaces/dots/dashes between digits
     r"(?<!\d)\d(?:[\s.-]*\d){12}(?![\s.-]*\d)",
     r"(?<!\d)(?:\+66[\s.-]*|0)[689](?:[\s.-]*\d){8}(?!\d)",
-    r"(?:รหัสนักศึกษา|เลขประจำตัวนักศึกษา|student\s*(?:id|number))\s*(?:ของ(?:ฉัน|ผม|หนู|ดิฉัน))?\s*(?:คือ|is\b|[:=])?\s*\d(?:[\s-]*\d){5,}",
+    # Student ID: only flagged with an explicit value marker, so a question that
+    # just includes the number in passing ("ลงทะเบียนไม่ได้") stays allowed.
+    r"(?:รหัสนักศึกษา|เลขประจำตัวนักศึกษา|student\s*(?:id|number))\s*(?:ของ(?:ฉัน|ผม|หนู|ดิฉัน))?\s*(?:คือ|is\b|[:=])\s*\d(?:[\s-]*\d){5,}",
     r"(?:ชื่อของฉันคือ|ชื่อจริงของฉันคือ|ผมชื่อ|หนูชื่อ|ดิฉันชื่อ|my name is\b)\s*[^\W\d_]",
-    r"(?:รหัสผ่าน(?:\s*ของ(?:ฉัน|ผม|หนู|เรา))?|คีย์\s*API)\s*(?:คือ|[:=])\s*[!-~]+",
 )
 
 
