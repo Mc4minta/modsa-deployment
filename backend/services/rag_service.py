@@ -1,4 +1,6 @@
 import logging
+import re
+from datetime import datetime, timedelta, timezone
 
 from langchain_core.messages import (
     SystemMessage,
@@ -8,9 +10,12 @@ from langchain_core.messages import (
 logger = logging.getLogger(__name__)
 
 from core.llm import build_llm
-from core.vectorstore import get_vector_store
+from core.hybrid import get_hybrid_index
+from core.vectorstore import get_known_doc_ids, get_vector_store
 
 from prompts.rag_prompt import SYSTEM_PROMPT, escape_retrieved_context
+
+from services.query_rewrite import rewrite_question
 
 
 
@@ -45,20 +50,89 @@ def no_verified_info_response(question):
 
 
 
-def retrieve_documents(settings, question):
+def cosine_from_l2_distance(distance):
+    """Cosine similarity from the distance Chroma returns.
+
+    The collection uses Chroma's default l2 space, which returns the squared
+    distance. For unit-length embeddings (bge-m3 via Ollama and the CPE
+    gateway both are) squared l2 = 2 - 2 * cosine.
+    """
+
+    return 1 - distance / 2
+
+
+
+def dense_search(settings, question, pinned_doc_ids):
+    """(chunks, best cosine) from Chroma's similarity search; ([], None) if empty.
+
+    With pinned_doc_ids half of the slots are searched only inside those
+    documents ($in) and the rest outside them ($nin).
+    """
 
     vector_store = get_vector_store(settings)
+    k = settings.retrieval_k
 
-    if hasattr(vector_store, "similarity_search"):
-        return vector_store.similarity_search(
+    if pinned_doc_ids and k >= 2:
+        pinned = list(pinned_doc_ids)
+        scored = vector_store.similarity_search_with_score(
             question,
-            k=settings.retrieval_k,
+            k=k // 2,
+            filter={"doc_id": {"$in": pinned}},
         )
+        scored += vector_store.similarity_search_with_score(
+            question,
+            k=k - len(scored),
+            filter={"doc_id": {"$nin": pinned}},
+        )
+        scored.sort(key=lambda item: item[1])
+    else:
+        scored = vector_store.similarity_search_with_score(question, k=k)
 
-    retriever = vector_store.as_retriever(
-        search_kwargs={"k": settings.retrieval_k},
+    if not scored:
+        return [], None
+
+    return [doc for doc, _ in scored], cosine_from_l2_distance(scored[0][1])
+
+
+
+def retrieve_documents(settings, question, pinned_doc_ids=()):
+    """Top-k chunks, or [] when even the best one is not relevant enough.
+
+    Hybrid search (dense + BM25, core/hybrid.py) when it is available, else
+    Chroma's dense search. With pinned_doc_ids (the documents the previous
+    answer used) half of the slots stay inside those documents, so a vague
+    follow-up stays on topic while a change of subject can still find its own.
+
+    Gating is on the best chunk's raw cosine similarity only; the other chunks
+    are kept so answers that need several documents still work.
+    """
+
+    index = get_hybrid_index(settings)
+
+    if index is not None:
+        result = index.search(question, settings.retrieval_k, pinned_doc_ids)
+        docs, best, mode = result.docs, result.best_cosine, "hybrid"
+    else:
+        docs, best = dense_search(settings, question, pinned_doc_ids)
+        mode = "dense"
+
+    if not docs:
+        return []
+
+    relevant = best >= settings.retrieval_min_relevance
+
+    logger.info(
+        "retrieval mode=%s best_cosine=%.3f min_relevance=%.2f relevant=%s",
+        mode,
+        best,
+        settings.retrieval_min_relevance,
+        relevant,
     )
-    return retriever.invoke(question)
+
+    if not relevant:
+        return []
+
+    return docs
 
 
 
@@ -150,12 +224,114 @@ def source_summary(docs):
 
 
 
-def answer_question(settings, question):
+_SOURCES_LINE = re.compile(
+    r"^\W*SOURCES\s*:\s*(none|[\[\]\d\s,]+?)\W*$",
+    flags=re.IGNORECASE | re.MULTILINE,
+)
 
+
+def split_sources_line(answer, passage_count):
+    """Remove the model's "SOURCES: 1,3" line from the answer.
+
+    Returns (answer, cited) where cited is the 1-based passage numbers the
+    model says it used, [] for "SOURCES: none", or None when the line is
+    missing or unusable (then callers keep today's behaviour).
+    """
+
+    matches = list(_SOURCES_LINE.finditer(answer))
+
+    if not matches:
+        return answer.strip(), None
+
+    clean = _SOURCES_LINE.sub("", answer).strip()
+    value = matches[-1].group(1).strip().lower()
+
+    if value == "none":
+        return clean, []
+
+    cited = [
+        number
+        for number in dict.fromkeys(int(n) for n in re.findall(r"\d+", value))
+        if 1 <= number <= passage_count
+    ]
+
+    return clean, cited or None
+
+
+
+def known_pinned_doc_ids(settings, pinned_doc_ids):
+    """Keep only doc_ids that exist in the collection (drops forged values)."""
+
+    if not pinned_doc_ids:
+        return []
+
+    known = get_known_doc_ids(settings)
+
+    return [doc_id for doc_id in dict.fromkeys(pinned_doc_ids) if doc_id in known]
+
+
+
+THAILAND_TZ = timezone(timedelta(hours=7))  # no daylight saving
+
+
+def build_date_context(settings, now=None):
+    """Today's date (CE and Buddhist Era) plus the optional configured term note."""
+
+    today = (now or datetime.now(THAILAND_TZ)).date()
+
+    lines = [
+        f"Today's date is {today.isoformat()} "
+        f"(Buddhist Era year {today.year + 543})."
+    ]
+
+    term_note = settings.academic_term_note.strip()
+
+    if term_note:
+        lines.append(term_note)
+
+    return "\n".join(lines)
+
+
+
+def plan_retrieval(settings, question, pinned_doc_ids, history):
+    """(search query, doc_ids to pin).
+
+    With history the question is rewritten to stand alone, and the pins come from
+    the turn it continues (none for a new topic). Without history, or when the
+    rewrite fails, the question and the client's pins are used unchanged.
+    """
+
+    if not history:
+        return question, pinned_doc_ids
+
+    rewrite = rewrite_question(settings, question, history)
+
+    if rewrite is None:
+        return question, pinned_doc_ids
+
+    pins = history[rewrite.turn - 1].doc_ids if rewrite.turn else []
+
+    # A rewrite that fills in a missing subject is longer than the question. One
+    # that is not only reworded it, and the model sometimes misspells names doing
+    # that, so keep what the user typed.
+    query = rewrite.query if len(rewrite.query) > len(question) else question
+
+    return query, pins
+
+
+
+def answer_question(settings, question, pinned_doc_ids=(), history=()):
+
+
+    if history and not settings.chat_history_enabled:
+        history = ()
+
+    search_query, pinned_doc_ids = plan_retrieval(settings, question, pinned_doc_ids, history)
 
     docs = retrieve_documents(
         settings,
-        question
+        search_query,
+        known_pinned_doc_ids(settings, pinned_doc_ids),
     )
 
 
@@ -163,7 +339,8 @@ def answer_question(settings, question):
 
         return {
             "answer": no_verified_info_response(question),
-            "sources": []
+            "sources": [],
+            "doc_ids": [],
         }
 
 
@@ -172,8 +349,18 @@ def answer_question(settings, question):
 
 
     prompt = SYSTEM_PROMPT.format(
-        context=context
+        context=context,
+        date_context=build_date_context(settings),
     )
+
+
+    # The answer model never sees the earlier turns: with them it quoted figures
+    # from old answers and talked about the conversation. The rewritten question
+    # carries the missing subject instead.
+    user_message = question
+
+    if search_query != question:
+        user_message = f"{question}\n\nThe same question written out in full: {search_query}"
 
 
     llm = build_llm(settings)
@@ -186,12 +373,12 @@ def answer_question(settings, question):
                 content=prompt
             ),
             HumanMessage(
-                content=question
+                content=user_message
             )
         ]
     )
 
-    answer = response.content
+    answer, cited = split_sources_line(response.content or "", len(docs))
     if not answer:
         response_metadata = getattr(response, "response_metadata", {})
         finish_reason = response_metadata.get("finish_reason")
@@ -201,7 +388,25 @@ def answer_question(settings, question):
         )
         answer = no_verified_info_response(question)
 
+    if cited is None:
+        # The model did not say which passages it used: show every retrieved
+        # source as before, and pin nothing for the next turn.
+        used_docs, doc_ids = docs, []
+    else:
+        used_docs = [docs[number - 1] for number in cited]
+        doc_ids = list(dict.fromkeys(
+            doc.metadata["doc_id"] for doc in used_docs if doc.metadata.get("doc_id")
+        ))
+
+    logger.info(
+        "answer cited=%s used_docs=%d pinned_in=%d",
+        "missing" if cited is None else cited,
+        len(used_docs),
+        len(pinned_doc_ids),
+    )
+
     return {
         "answer": answer,
-        "sources": source_summary(docs)
+        "sources": source_summary(used_docs),
+        "doc_ids": doc_ids,
     }

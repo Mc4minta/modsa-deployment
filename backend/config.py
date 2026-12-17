@@ -65,10 +65,31 @@ class Settings(BaseSettings):
     chunk_size: int = Field(default=1000, alias="CHUNK_SIZE")
     chunk_overlap: int = Field(default=150, alias="CHUNK_OVERLAP")
     retrieval_k: int = Field(default=4, alias="RETRIEVAL_K")
+    # "hybrid" = dense + BM25 (core/hybrid.py), falls back to dense if it cannot be
+    # built; "dense" = Chroma similarity search only.
+    retrieval_mode: Literal["dense", "hybrid"] = Field(default="hybrid", alias="RETRIEVAL_MODE")
+    # Weight of the dense score in the fused score; 1 = dense only, 0 = BM25 only.
+    hybrid_alpha: float = Field(default=0.7, ge=0, le=1, alias="HYBRID_ALPHA")
+    # Minimum cosine similarity of the best retrieved chunk; below it the bot
+    # answers "no verified information" without calling the LLM. Measured on the
+    # 100-question sheet: valid questions score 0.52-0.80, off-topic 0.42-0.70,
+    # so keep it low (0.50) to avoid refusing real questions. 0 disables it.
     retrieval_min_relevance: float = Field(
-        default=0.35,
+        default=0.50,
+        ge=0,
+        le=1,
         alias="RETRIEVAL_MIN_RELEVANCE",
     )
+
+    # Use the earlier turns sent with a follow-up: one extra LLM call rewrites the
+    # question so it can be searched and answered on its own. false = ignore them.
+    chat_history_enabled: bool = Field(default=True, alias="CHAT_HISTORY_ENABLED")
+    # Seconds the rewrite call may take (no retries); on timeout the question is used as typed.
+    rewrite_timeout: float = Field(default=5.0, gt=0, alias="REWRITE_TIMEOUT")
+
+    # Optional free text added to the prompt next to today's date, e.g.
+    # "Current term: 1/2569 (Aug-Dec 2026). Next term: 2/2569." Update it each term.
+    academic_term_note: str = Field(default="", alias="ACADEMIC_TERM_NOTE")
 
     app_host: str = Field(default="127.0.0.1", alias="APP_HOST")
     app_port: int = Field(default=8000, alias="APP_PORT")

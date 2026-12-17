@@ -10,6 +10,7 @@ from api.admin import router as admin_router
 from api.chat import router as chat_router
 from api.health import router as health_router
 from config import get_settings
+from core.hybrid import warm_hybrid_index
 from services.ingestion_service import ingest_sources
 
 
@@ -32,6 +33,10 @@ async def lifespan(app: FastAPI):
             "status": "error",
             "reason": "startup ingestion failed",
         }
+    try:
+        warm_hybrid_index(settings)
+    except Exception:
+        logger.exception("Hybrid index warm-up failed")
     yield
 
 

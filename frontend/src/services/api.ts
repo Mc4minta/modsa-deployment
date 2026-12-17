@@ -5,12 +5,18 @@
  * does not keep a module-global AbortController, so one request cannot clear
  * or abort another request by accident.
  */
-import type { AskQuestionResponse, Source } from "../types";
+import type { AskQuestionResponse, HistoryTurn, Source } from "../types";
 
 const configuredApiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 const API_URL = configuredApiUrl || (import.meta.env.DEV ? "http://localhost:8000" : "/api");
 const DEFAULT_TIMEOUT_MS = 45_000;
 const MAX_ANSWER_LENGTH = 100_000;
+export const MAX_DOC_IDS = 10; // keep in sync with MAX_PINNED_DOC_IDS in backend/schemas/chat.py
+const MAX_DOC_ID_LENGTH = 200;
+// Keep in sync with MAX_HISTORY_* in backend/schemas/chat.py.
+export const MAX_HISTORY_TURNS = 3;
+const MAX_HISTORY_QUESTION_LENGTH = 500;
+const MAX_HISTORY_ANSWER_LENGTH = 600;
 
 export type ApiErrorCode =
   | "UNKNOWN"
@@ -119,6 +125,27 @@ export function normalizeSource(source: unknown, index: number = 0): Source | nu
     : null;
 }
 
+export function normalizeDocIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const ids = value.filter(
+    (id): id is string => typeof id === "string" && id.length > 0 && id.length <= MAX_DOC_ID_LENGTH
+  );
+  return [...new Set(ids)].slice(0, MAX_DOC_IDS);
+}
+
+/** Cut by code points, so an emoji is never split in half. */
+function clip(text: string, length: number): string {
+  return Array.from(text).slice(0, length).join("");
+}
+
+function historyPayload(history: HistoryTurn[]) {
+  return history.slice(-MAX_HISTORY_TURNS).map((turn) => ({
+    question: clip(turn.question, MAX_HISTORY_QUESTION_LENGTH),
+    answer: clip(turn.answer, MAX_HISTORY_ANSWER_LENGTH),
+    doc_ids: normalizeDocIds(turn.docIds),
+  }));
+}
+
 export function normalizeChatResponse(data: unknown): AskQuestionResponse {
   if (!isPlainObject(data) || typeof data.answer !== "string") {
     throw new ApiError("The server returned an invalid answer.", {
@@ -147,6 +174,7 @@ export function normalizeChatResponse(data: unknown): AskQuestionResponse {
       .slice(0, 100)
       .map((source, index) => normalizeSource(source, index))
       .filter((source): source is Source => source !== null),
+    docIds: normalizeDocIds(data.doc_ids),
   };
 }
 
@@ -187,11 +215,15 @@ function composeAbortSignal(signal: AbortSignal | undefined, timeoutMs: number):
 export interface AskQuestionOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** doc_ids the previous answer used, so a vague follow-up is searched in the same documents. */
+  pinnedDocIds?: string[];
+  /** Earlier turns of this chat, oldest first. */
+  history?: HistoryTurn[];
 }
 
 export async function askQuestion(
   question: string,
-  { signal, timeoutMs = DEFAULT_TIMEOUT_MS }: AskQuestionOptions = {}
+  { signal, timeoutMs = DEFAULT_TIMEOUT_MS, pinnedDocIds = [], history = [] }: AskQuestionOptions = {}
 ): Promise<AskQuestionResponse> {
   if (typeof question !== "string" || !question.trim()) {
     throw new ApiError("Question cannot be empty.", { code: "VALIDATION", status: 422 });
@@ -204,7 +236,12 @@ export async function askQuestion(
       response = await fetch(`${API_URL}/chat/ask`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question.trim() }),
+        body: JSON.stringify({
+          question: question.trim(),
+          // Only sent when there is something to pin, so the request is unchanged otherwise.
+          ...(pinnedDocIds.length > 0 ? { pinned_doc_ids: normalizeDocIds(pinnedDocIds) } : {}),
+          ...(history.length > 0 ? { history: historyPayload(history) } : {}),
+        }),
         signal: composed.signal,
       });
     } catch (error) {

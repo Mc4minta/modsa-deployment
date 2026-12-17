@@ -6,7 +6,8 @@ import chromadb
 from chromadb.errors import NotFoundError
 
 from config import Settings
-from core.vectorstore import get_vector_store, reset_vector_store_cache
+from core.hybrid import warm_hybrid_index
+from core.vectorstore import get_vector_store, reset_derived_caches, reset_vector_store_cache
 from pipeline.chunking import split_documents
 from pipeline.loaders import discover_source_files, load_documents
 from pipeline.manifest import build_manifest, load_manifest, save_manifest
@@ -57,6 +58,26 @@ def ingest_sources(settings: Settings, force: bool = False) -> dict[str, object]
 
     reset_collection(settings)
 
+    try:
+        result = _rebuild_index(settings, files, current_manifest)
+    finally:
+        # Also on failure: a request during ingestion may have cached an index
+        # built from a half-written collection.
+        reset_derived_caches()
+
+    # Only after success: warming after a failure would cache the partial collection.
+    _warm_hybrid_index(settings)
+    return result
+
+
+def _warm_hybrid_index(settings: Settings) -> None:
+    try:
+        warm_hybrid_index(settings)
+    except Exception:
+        logger.exception("Hybrid index warm-up failed")
+
+
+def _rebuild_index(settings: Settings, files, current_manifest) -> dict[str, object]:
     if not files:
         save_manifest(settings, current_manifest)
         return {

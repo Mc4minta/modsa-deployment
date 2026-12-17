@@ -9,10 +9,14 @@ const SECRET_PATTERNS = [
   /\bprivate[ _-]?key\s*[:=]\s*\S+/iu,
 ];
 
-const THAI_SENSITIVE_TERMS =
-  /(?:เลขบัตรประชาชน|เลขประจำตัวประชาชน|หมายเลขบัตรประชาชน|บัตรประชาชน|รหัสผ่าน|คีย์\s*API)/iu;
-
-const NATIONAL_ID_PATTERN = /(?:\d[\s-]*){13}/u;
+// Block actual values, not topics: "ลืมรหัสผ่านทำยังไง" is a normal question,
+// "รหัสผ่านคือ abc123" is not. Keep in sync with backend/schemas/chat.py.
+const THAI_SECRET_PATTERNS = [
+  /คีย์\s*API/iu,
+  /รหัสผ่าน(?:\s*ของ(?:ฉัน|ผม|หนู|เรา))?\s*(?:คือ|[:=])\s*[!-~]+/iu,
+  // 13-digit national ID anywhere in the text, with optional spaces or dashes between digits
+  /(?<!\d)\d(?:[\s-]?\d){12}(?!\d)/u,
+];
 
 export type QuestionErrorCode = "empty" | "too_long" | "sensitive";
 
@@ -30,11 +34,7 @@ export function normalizeQuestion(value: unknown): string {
 
 export function containsSensitiveInput(value: unknown): boolean {
   const question = normalizeQuestion(value);
-  if (SECRET_PATTERNS.some((pattern) => pattern.test(question))) return true;
-  if (THAI_SENSITIVE_TERMS.test(question)) return true;
-
-  const digits = question.replace(/[\s-]/g, "");
-  return NATIONAL_ID_PATTERN.test(question) && /^(?:\d){13}$/.test(digits);
+  return [...SECRET_PATTERNS, ...THAI_SECRET_PATTERNS].some((pattern) => pattern.test(question));
 }
 
 export function validateQuestion(
