@@ -1686,10 +1686,15 @@
   filter: brightness(0) invert(1);
 }
 
-.landing-deco {
+.landing-deco-parallax {
   position: absolute;
-  opacity: 0.18;
   pointer-events: none;
+}
+
+.landing-deco {
+  display: block;
+  width: 100%;
+  opacity: 0.18;
 }
 
 .landing-deco-rings {
@@ -2116,12 +2121,12 @@
   animation: landing-float 7s ease-in-out infinite;
 }
 
-.landing-deco-dots {
+.landing-deco-dots .landing-deco {
   animation-duration: 9s;
   animation-delay: -2s;
 }
 
-.landing-deco-antenna {
+.landing-deco-antenna .landing-deco {
   animation-duration: 8s;
   animation-delay: -4s;
 }
@@ -2224,5 +2229,473 @@
   .landing-card {
     margin-top: -90px;
   }
+}
+
+/* ---------- Scroll progress bar ---------- */
+.landing-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: transparent;
+  z-index: 50;
+}
+
+.landing-scroll-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--brand);
+  transform-origin: left;
+  transform: scaleX(0);
+}
+
+/* ---------- Stagger reveal ---------- */
+.landing-reveal-stagger > * {
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+
+/* ---------- How it works ---------- */
+.landing-how {
+  padding: 48px clamp(24px, 5vw, 48px);
+}
+
+.landing-how-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.landing-how-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 24px;
+}
+
+.landing-how-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  margin-bottom: 12px;
+}
+
+.landing-how-icon {
+  display: block;
+  color: var(--link);
+  margin-bottom: 8px;
+}
+
+.landing-how-card h3 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.landing-how-card p {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* ---------- Stats band ---------- */
+.landing-stats-section {
+  padding: 8px clamp(24px, 5vw, 48px) 48px;
+}
+
+.landing-stats {
+  max-width: 1100px;
+  margin: 0 auto;
+  background: var(--primary);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: clamp(28px, 4vw, 44px);
+}
+
+.landing-stats-heading {
+  color: #ffffff;
+}
+
+.landing-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 20px;
+  text-align: center;
+}
+
+.landing-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.landing-stat-value {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 800;
+  color: var(--brand);
+}
+
+.landing-stat-label {
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* ---------- Testimonial ---------- */
+.landing-testimonial-section {
+  padding: 8px clamp(24px, 5vw, 48px) 48px;
+}
+
+.landing-testimonial {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: clamp(28px, 4vw, 40px);
+}
+
+.landing-testimonial-tag {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.landing-testimonial blockquote {
+  margin: 0 0 12px;
+  font-size: clamp(1.0625rem, 2.2vw, 1.3125rem);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.landing-testimonial figcaption {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* ---------- FAQ teaser ---------- */
+.landing-faq-teaser-section {
+  padding: 8px clamp(24px, 5vw, 48px) 48px;
+}
+
+.landing-faq-teaser-list {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-faq-teaser-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.landing-faq-teaser-item h3 {
+  margin: 0;
+}
+
+.landing-faq-teaser-question {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: none;
+  border: none;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  padding: 16px 20px;
+  cursor: pointer;
+}
+
+.landing-faq-teaser-chevron {
+  flex-shrink: 0;
+  color: var(--link);
+  font-weight: 700;
+}
+
+.landing-faq-teaser-answer {
+  padding: 0 20px 16px;
+}
+
+.landing-faq-teaser-answer p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.landing-faq-teaser-link {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  color: var(--link);
+}
+
+/* ---------- Final CTA ---------- */
+.landing-final-cta-section {
+  padding: 8px clamp(24px, 5vw, 48px) 64px;
+}
+
+.landing-final-cta {
+  max-width: 1100px;
+  margin: 0 auto;
+  text-align: center;
+  background: linear-gradient(135deg, var(--primary) 0%, #2a4a66 100%);
+  color: #ffffff;
+  border-radius: 20px;
+  padding: clamp(36px, 5vw, 56px);
+}
+
+.landing-final-cta h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
+  font-weight: 800;
+}
+
+.landing-final-cta p {
+  margin: 0 0 24px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.landing-btn-brand {
+  background: var(--brand);
+  color: var(--primary);
+  border: none;
+}
+
+.landing-btn-brand:hover {
+  filter: brightness(1.08);
+}
+
+/* ---------- Sticky chat CTA ---------- */
+.landing-sticky-cta {
+  position: fixed;
+  right: clamp(16px, 3vw, 32px);
+  bottom: clamp(16px, 3vw, 32px);
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: var(--radius-chip);
+  background: var(--brand);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 40;
+}
+
+.landing-sticky-cta.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.landing-sticky-cta:hover {
+  filter: brightness(1.08);
+}
+
+@media (max-width: 640px) {
+  .landing-stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+
+  .landing-sticky-cta {
+    height: 42px;
+    padding: 0 18px;
+    font-size: 0.8125rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The global rule in index.css zeroes animation/transition duration but not delay;
+     without this, staggered cards would still wait out their transition-delay before
+     appearing even though the transition itself is instant. */
+  .landing-reveal-stagger > * {
+    transition-delay: 0s !important;
+  }
+}
+
+/* ---------- Landing hero: sign-in / sign-out nav item ---------- */
+.landing-hero-links button {
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  padding: 0;
+}
+
+.landing-hero-links button:hover {
+  color: #ffffff;
+}
+
+/* ---------- Chat top bar: demo sign-out ---------- */
+.demo-signout-btn {
+  width: auto;
+  padding: 0 12px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+/* ---------- Sample login page ---------- */
+.login-page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.login-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+  padding: 16px clamp(16px, 4vw, 32px) 0;
+}
+
+.login-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px 16px 56px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+.login-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.login-card-head img {
+  margin-bottom: 10px;
+}
+
+.login-card-head h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.login-card-head p {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-form label {
+  font-size: 0.78125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.login-form input {
+  width: 100%;
+  height: 44px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  margin: 6px 0 4px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--surface);
+  box-sizing: border-box;
+  font-family: inherit;
+}
+
+.login-form input:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.login-error {
+  font-size: 0.75rem;
+  color: var(--danger);
+  margin: 4px 0 12px;
+}
+
+.login-submit {
+  width: 100%;
+  height: 46px;
+  border: none;
+  border-radius: var(--radius-button);
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.90625rem;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: filter var(--fade);
+}
+
+.login-submit:hover {
+  filter: brightness(1.15);
+}
+
+.login-note {
+  text-align: center;
+  font-size: 0.71875rem;
+  color: var(--muted);
+  margin: 14px 0 0;
+  line-height: 1.6;
+}
+
+.login-back-link {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--link);
 }
 

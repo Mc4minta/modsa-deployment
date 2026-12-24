@@ -1,7 +1,14 @@
 # MOD-SA: KMUTT OAuth2 login, design handout
 
-**Status: DESIGN ONLY. Nothing here is implemented. Do not implement without owner approval.**
+**Status: the real KMUTT OAuth2 flow below is DESIGN ONLY — no backend route, session
+cookie, or `require_user` check exists. Do not implement it without owner approval.**
 `CLAUDE.md` says: "KMUTT OAuth2 login is planned; do not implement it without an approved design."
+
+**What does exist (as of 2026-12-24): a frontend-only sample/mock login screen**, built to
+preview the UI described in section 4.4 and to match the "MODSA Website Design" canvas
+(`Login.dc.html`). It is not real authentication — see §2.4 below — and nothing about the
+real OAuth2 flow (§4) is implemented. Keep this status banner and §2.4 in sync with the code
+whenever either changes.
 
 This file is a self-contained handout for a Claude chat (or a new engineer) who has not seen
 the repo. It explains what the system is **today**, what is decided, what is unknown, and the
@@ -80,7 +87,40 @@ business logic there. Do not add `utils/`, `database/`, `models/` unless clearly
   45 s request timeout. Chat logic is in `src/hooks/useChatController.ts`.
 - `cd frontend && npm ci && npm run check` = lint, typecheck, tests (vitest), build.
 
-### 2.4 Verified facts (VERIFIED on the VM, 2026-11-22)
+### 2.4 Sample/mock login screen (frontend-only, built 2026-12-24)
+
+A demo of the login UI exists so the design can be previewed before the real backend (§4) is
+built. It is entirely client-side and must not be mistaken for the real flow:
+
+- Route `/login`, component `frontend/src/pages/LoginPage.tsx`. One `@kmutt.ac.th` email
+  field, no password field, card layout and copy matching the "MODSA Website Design" canvas
+  `Login.dc.html` board. The canvas's green "FRONTEND MOCK" disclosure banner was dropped
+  from the real page on request (2026-12-24) — nothing in the UI itself now says this is a
+  mock, so treat this doc as the record of that fact.
+- The email domain check (`/^[^\s@]+@kmutt\.ac\.th$/i`) runs **client-side only**, for
+  friendliness/pre-fill — it is not a security boundary and is trivially bypassed from
+  devtools. There is no real KMUTT redirect, no PKCE, no server call of any kind.
+- On a passing check it writes the typed email to `localStorage` under
+  `modsa-demo-auth` (via `frontend/src/hooks/useDemoAuth.ts`) and navigates to `/chat`. This
+  is a plain client-side flag — not a cookie, not validated anywhere, not sent to the
+  backend. `POST /chat/ask` has no auth check today and still works identically whether this
+  flag is set or not.
+- Landing page CTAs (`frontend/src/pages/LandingPage.tsx`: top nav "Chat now", hero "Start
+  chatting", the final-CTA band, the sticky "Start chatting" pill) route to `/login` when the
+  flag is unset, and straight to `/chat` once it is set — mirroring the real plan's intended
+  `authRequired`/`authenticated` branching (§4.4) with the demo flag standing in for it.
+- While the flag is set: the landing hero nav shows a "Sign out" button in place of nothing
+  (there is no separate "Sign in" link — the CTAs above are the sign-in entry point), and the
+  chat top bar (`frontend/src/App.tsx`) shows a "Sign out" button. Signing out just removes
+  the `localStorage` key. Neither control gates access to `/chat` — the chat page renders
+  unconditionally regardless of this flag, same as before this change.
+- When the real backend lands (§4), this sample should be replaced, not extended: swap
+  `useDemoAuth`'s `localStorage` read for a real `GET /auth/me` call, point the submit
+  handler at `GET /api/auth/login?email=...` (full-page navigation, per §4.1) instead of
+  writing `localStorage`, and gate `/chat` behind the real `authRequired`/`authenticated`
+  state instead of rendering it unconditionally.
+
+### 2.5 Verified facts (VERIFIED on the VM, 2026-11-22)
 
 - Nginx serves `/` (200, `text/html`), assets, deep-route SPA fallback, JSON 404s for
   `/api/docs`, `/api/openapi.json`, `/api/admin/reindex`, 404 on `POST /api/health`, 413 on

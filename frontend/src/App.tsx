@@ -8,6 +8,7 @@ import LanguageSwitcher from "./components/LanguageSwitcher";
 import ThemeToggle from "./components/ThemeToggle";
 import Wordmark from "./components/Wordmark";
 import { useChatController } from "./hooks/useChatController";
+import { useDemoAuth } from "./hooks/useDemoAuth";
 import type { Message } from "./types";
 import "./App.css";
 
@@ -24,6 +25,7 @@ function readInitialSidebarOpen(): boolean {
 
 export default function App() {
   const { t } = useLanguage();
+  const { email: demoEmail, signOut } = useDemoAuth();
   const [sidebarOpen, setSidebarOpen] = useState(readInitialSidebarOpen);
   const [draftsByChat, setDraftsByChat] = useState<Record<string, string>>({});
   const [storageWarningDismissed, setStorageWarningDismissed] = useState(false);
@@ -154,6 +156,18 @@ export default function App() {
           </button>
           <Wordmark />
           <div className="top-bar-actions">
+            {demoEmail && (
+              <button
+                type="button"
+                className="icon-btn demo-signout-btn"
+                onClick={signOut}
+                title={`${t("loginSignedInAs")} ${demoEmail}`}
+                aria-label={t("loginSignOut")}
+                id="btn-demo-signout"
+              >
+                {t("loginSignOut")}
+              </button>
+            )}
             <LanguageSwitcher />
             <ThemeToggle />
             <button

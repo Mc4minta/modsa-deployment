@@ -95,6 +95,55 @@ const landingEn: Record<string, string> = {
   landingNoAccountsBody:
     "MOD-SA never asks for your name, email, or student ID. Just open the chat and ask — your history stays on your own device.",
   landingNoAccountsCta: "Read the FAQ",
+  landingHowHeading: "How it works",
+  landingHowStep1Title: "Ask",
+  landingHowStep1Body: "Type your question in Thai or English — registration, scholarships, dorms, anything student affairs.",
+  landingHowStep2Title: "MOD-SA searches official sources",
+  landingHowStep2Body: "It looks through KMUTT's prepared handbooks, calendars, and policy documents for a matching passage.",
+  landingHowStep3Title: "Get a cited answer",
+  landingHowStep3Body: "The answer links back to the exact source document, so you can check it yourself.",
+  landingHowStep4Title: "Keep chatting",
+  landingHowStep4Body: "Ask a follow-up any time — your history stays on this device, with no account needed.",
+  landingStatsHeading: "Built for students, not paperwork",
+  landingStatsSuffixHours: "/7",
+  landingStatsHoursLabel: "Hours available",
+  landingStatsLanguagesLabel: "Languages supported",
+  landingStatsAccountsLabel: "Accounts required",
+  landingTestimonialTag: "Sample quote — not yet a real student testimonial",
+  landingTestimonialQuote: "I asked about the scholarship deadline at midnight before an exam and got a sourced answer in seconds.",
+  landingTestimonialAttribution: "— a KMUTT student (placeholder)",
+  landingFaqTeaserHeading: "Quick questions",
+  landingFaqTeaserCta: "See the full FAQ",
+  landingFinalCtaTitle: "Ready when you are",
+  landingFinalCtaBody: "No sign-up, no setup — just open the chat and ask.",
+  landingFinalCtaButton: "Start chatting",
+  landingStickyCta: "Start chatting",
+};
+// Sample/demo login screen (frontend-only mock — see docs/auth-design.md). Matches the
+// "MODSA Website Design" canvas, Login.dc.html board.
+const loginEn: Record<string, string> = {
+  loginHeading: "Sign in to continue",
+  loginSubtitle: "MOD-SA is for KMUTT students. Continue with your KMUTT email.",
+  loginEmailLabel: "KMUTT email",
+  loginError: "Please enter your KMUTT email (ends in @kmutt.ac.th).",
+  loginContinue: "Continue with KMUTT",
+  loginNote: "You'll finish signing in on KMUTT's own page. MOD-SA never sees or stores your password.",
+  loginBackHome: "Back to home",
+  loginSignIn: "Sign in",
+  loginSignOut: "Sign out",
+  loginSignedInAs: "Signed in as",
+};
+const loginTh: Record<string, string> = {
+  loginHeading: "เข้าสู่ระบบเพื่อดำเนินการต่อ",
+  loginSubtitle: "MOD-SA สำหรับนักศึกษา มจธ. ดำเนินการต่อด้วยอีเมล KMUTT ของคุณ",
+  loginEmailLabel: "อีเมล KMUTT",
+  loginError: "กรุณากรอกอีเมล KMUTT ของคุณ (ลงท้ายด้วย @kmutt.ac.th)",
+  loginContinue: "ดำเนินการต่อด้วย KMUTT",
+  loginNote: "คุณจะเข้าสู่ระบบให้เสร็จบนหน้าของ KMUTT เอง MOD-SA ไม่เห็นหรือเก็บรหัสผ่านของคุณ",
+  loginBackHome: "กลับหน้าแรก",
+  loginSignIn: "เข้าสู่ระบบ",
+  loginSignOut: "ออกจากระบบ",
+  loginSignedInAs: "เข้าสู่ระบบในชื่อ",
 };
 const landingTh: Record<string, string> = {
   landingNavFeatures: "คุณสมบัติ",
@@ -125,6 +174,29 @@ const landingTh: Record<string, string> = {
   landingNoAccountsBody:
     "MOD-SA ไม่ถามชื่อ อีเมล หรือรหัสนักศึกษา เพียงเปิดแชทแล้วถามได้เลย — ประวัติของคุณจะอยู่ในอุปกรณ์ของคุณเอง",
   landingNoAccountsCta: "อ่านคำถามที่พบบ่อย",
+  landingHowHeading: "วิธีใช้งาน",
+  landingHowStep1Title: "ถาม",
+  landingHowStep1Body: "พิมพ์คำถามเป็นภาษาไทยหรือภาษาอังกฤษ ไม่ว่าจะเป็นการลงทะเบียน ทุนการศึกษา หอพัก หรือเรื่องกิจการนักศึกษาอื่น ๆ",
+  landingHowStep2Title: "MOD-SA ค้นหาจากแหล่งข้อมูลทางการ",
+  landingHowStep2Body: "ระบบค้นหาในคู่มือ ปฏิทิน และเอกสารนโยบายของ มจธ. ที่เตรียมไว้ เพื่อหาข้อความที่ตรงกับคำถาม",
+  landingHowStep3Title: "รับคำตอบพร้อมแหล่งอ้างอิง",
+  landingHowStep3Body: "คำตอบเชื่อมโยงกลับไปยังเอกสารต้นฉบับ เพื่อให้คุณตรวจสอบได้เอง",
+  landingHowStep4Title: "ถามต่อได้เรื่อย ๆ",
+  landingHowStep4Body: "ถามคำถามต่อเนื่องได้ทุกเมื่อ — ประวัติแชทอยู่ในอุปกรณ์นี้เท่านั้น ไม่ต้องมีบัญชี",
+  landingStatsHeading: "ออกแบบมาเพื่อนักศึกษา ไม่ใช่งานเอกสาร",
+  landingStatsSuffixHours: "/7",
+  landingStatsHoursLabel: "ชั่วโมงที่พร้อมใช้งาน",
+  landingStatsLanguagesLabel: "ภาษาที่รองรับ",
+  landingStatsAccountsLabel: "บัญชีที่ต้องใช้",
+  landingTestimonialTag: "ตัวอย่างคำพูด — ยังไม่ใช่คำรีวิวจริงจากนักศึกษา",
+  landingTestimonialQuote: "ถามเรื่องกำหนดทุนการศึกษาตอนเที่ยงคืนก่อนสอบ แล้วได้คำตอบพร้อมแหล่งอ้างอิงภายในไม่กี่วินาที",
+  landingTestimonialAttribution: "— นักศึกษา มจธ. (ตัวอย่าง)",
+  landingFaqTeaserHeading: "คำถามสั้น ๆ",
+  landingFaqTeaserCta: "ดูคำถามที่พบบ่อยทั้งหมด",
+  landingFinalCtaTitle: "พร้อมเมื่อไหร่ก็เริ่มได้เลย",
+  landingFinalCtaBody: "ไม่ต้องสมัคร ไม่ต้องตั้งค่า แค่เปิดแชทแล้วถาม",
+  landingFinalCtaButton: "เริ่มแชท",
+  landingStickyCta: "เริ่มแชท",
 };
 const pageTh: Record<string, string> = {
   navHome: "หน้าแรก",
@@ -388,7 +460,7 @@ const locales: Record<Lang, Record<string, string>> = {
   },
 };
 
-Object.assign(locales.en, pageEn, landingEn);
-Object.assign(locales.th, pageTh, landingTh);
+Object.assign(locales.en, pageEn, landingEn, loginEn);
+Object.assign(locales.th, pageTh, landingTh, loginTh);
 
 export default locales;
