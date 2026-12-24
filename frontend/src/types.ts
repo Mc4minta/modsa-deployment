@@ -17,6 +17,8 @@ export interface Message {
   timestamp: number;
   status: MessageStatus;
   sources?: Source[];
+  /** doc_ids the answer used; sent back with the next question so it stays on topic. */
+  docIds?: string[];
   errorCode?: string;
   originalQuestion?: string;
 }
@@ -48,7 +50,15 @@ export interface ChatMetadata {
   preview?: string;
 }
 
+/** One earlier question and its answer, sent so a follow-up can be understood. */
+export interface HistoryTurn {
+  question: string;
+  answer: string;
+  docIds: string[];
+}
+
 export interface AskQuestionResponse {
   answer: string;
   sources: Source[];
+  docIds: string[];
 }

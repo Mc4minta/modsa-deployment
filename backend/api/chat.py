@@ -1,7 +1,8 @@
 import logging
+import secrets
 import time
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 
 from schemas.chat import AskRequest, AskResponse
 from config import get_settings
@@ -12,16 +13,23 @@ router = APIRouter(prefix="/chat")
 logger = logging.getLogger(__name__)
 
 
-@router.post("/ask", response_model=AskResponse)
+def require_chat_access(x_chat_key: str | None = Header(default=None)) -> None:
+    expected = get_settings().chat_api_key
+    if expected and not secrets.compare_digest((x_chat_key or "").encode(), expected.encode()):
+        raise HTTPException(status_code=401, detail="Chat access requires authorization.")
+
+
+@router.post("/ask", response_model=AskResponse, dependencies=[Depends(require_chat_access)])
 def ask(request: AskRequest):
     started_at = time.perf_counter()
     try:
         result = answer_question(
             get_settings(),
-            request.question
+            request.question,
+            request.pinned_doc_ids,
+            history=request.history,
         )
     except Exception as exc:
-        logger.exception("Chat request failed")
         logger.info(
             "Chat request outcome=error elapsed=%.3fs exception=%s",
             time.perf_counter() - started_at,

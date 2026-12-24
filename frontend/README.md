@@ -17,8 +17,8 @@ If you are developing a production application, we recommend using TypeScript wi
 
 ## MOD-SA frontend notes
 
-- Routes (react-router, `BrowserRouter`): `/` chat, `/about`, `/faq`, `/privacy`. Nginx falls back to `index.html`, so direct loads work; `npm run build && npm run preview` does the same locally.
+- Routes (react-router, `BrowserRouter`): `/` landing, `/chat` chat, `/about`, `/faq`, `/privacy`. Nginx falls back to `index.html`, so direct loads work; `npm run build && npm run preview` does the same locally.
 - Design tokens are CSS variables in `src/index.css` (light, plus a dark set under `[data-theme="dark"]`). Components are styled in `src/App.css`. Do not hard-code colors.
-- Font: IBM Plex Sans Thai, self-hosted through `@fontsource`. No CDN fonts.
+- Font: Inter + Noto Sans Thai, self-hosted through `@fontsource`. No CDN fonts.
 - Page copy lives in `src/i18n/locales.ts` (Thai and English). Search for `TODO(owner)` for decisions that need the project owner: official logo, Student Affairs contact, privacy retention and wording.
 - Visual checks without the backend: `node scripts/mock-browser-api.mjs` (port 8000), then `npm run dev`. Include `500`, `no-source` or `delay` in a question to trigger error, no-source and slow states.

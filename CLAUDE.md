@@ -46,7 +46,7 @@ api/ → services/ → core/ | pipeline/ → external systems
 |-------|------|------|----------|
 | API | `api/` | Routes, validation, HTTP errors | LLM init, Chroma, prompts, loaders |
 | Services | `services/` | Workflows: `rag_service.py` (ask), `ingestion_service.py` (ingest) | FastAPI Request/Response types (except unavoidable) |
-| Core | `core/` | Reusable clients: `llm.py`, `embeddings.py`, `vectorstore.py` | Routes, ingest orchestration |
+| Core | `core/` | Reusable clients: `llm.py`, `embeddings.py`, `vectorstore.py`, `hybrid.py` (dense + BM25 index built from Chroma at startup) | Routes, ingest orchestration |
 | Pipeline | `pipeline/` | Data prep: `loaders.py`, `chunking.py`, `manifest.py` | Calling LLM or FastAPI |
 | Prompts | `prompts/` | `rag_prompt.py` templates | Retrieval logic |
 | Schemas | `schemas/` | Pydantic request/response models | Side effects |
@@ -55,21 +55,21 @@ Do not add `utils/`, `database/`, or `models/` unless clearly needed. Do not put
 
 **Indexing data flow:** source files (chunk JSON / PDF / text) → `pipeline/loaders` → `pipeline/chunking` (skipped if already `_prechunked`) → batched embeddings → Chroma (`CHROMA_DIR`/`CHROMA_COLLECTION`).
 
-**Q&A data flow:** `POST /chat/ask` → `services/rag_service` → `core/vectorstore` retrieve → `prompts/rag_prompt` + `core/llm` → `{answer, sources}`.
+**Q&A data flow:** `POST /chat/ask` → `services/rag_service` → (with history: `services/query_rewrite` rewrites the follow-up and picks the pins) → `core/vectorstore` retrieve → `prompts/rag_prompt` + `core/llm` → `{answer, sources}`.
 
 **API endpoints:**
 
 | Method | Path | Body/headers | Response |
 |---|---|---|---|
 | GET | `/health` | — | `{status, ingestion}` |
-| POST | `/chat/ask` | `{"question": "..."}` | `{answer, sources}` |
+| POST | `/chat/ask` | `{"question": "...", "pinned_doc_ids": [], "history": []}` (both optional; pins: doc_ids the previous answer used; history: up to 3 `{question, answer, doc_ids}`) | `{answer, sources, doc_ids}` |
 | POST | `/admin/reindex` | optional `X-Admin-Key` | ingest result dict |
 
 Startup lifespan in `main.py` runs `ingest_sources` (skips rebuild if source manifest fingerprint unchanged, unless `force=True`).
 
 ## Config
 
-Centralized in `backend/config.py` via `pydantic-settings`, read from `.env`. Key vars: `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`, `EMBEDDING_BASE_URL`/`EMBEDDING_API_KEY`/`EMBEDDING_MODEL`, `CHROMA_DIR`, `CHROMA_COLLECTION`, `RAG_SOURCE_PATHS` (comma-separated), `CHUNK_SIZE`, `CHUNK_OVERLAP`, `RETRIEVAL_K`, `CORS_ORIGINS`, `ADMIN_API_KEY` (optional). Embeddings auto-switch to Ollama mode when the embedding host is `localhost`/`127.0.0.1` port `11434`.
+Centralized in `backend/config.py` via `pydantic-settings`, read from `.env`. Key vars: `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`, `EMBEDDING_BASE_URL`/`EMBEDDING_API_KEY`/`EMBEDDING_MODEL`, `CHROMA_DIR`, `CHROMA_COLLECTION`, `RAG_SOURCE_PATHS` (comma-separated), `CHUNK_SIZE`, `CHUNK_OVERLAP`, `RETRIEVAL_K`, `RETRIEVAL_MODE` (`hybrid`/`dense`), `HYBRID_ALPHA`, `CORS_ORIGINS`, `ADMIN_API_KEY` (optional). Embeddings auto-switch to Ollama mode when the embedding host is `localhost`/`127.0.0.1` port `11434`.
 
 ## RAG behavior rules
 

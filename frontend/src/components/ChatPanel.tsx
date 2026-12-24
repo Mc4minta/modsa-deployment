@@ -2,7 +2,6 @@ import { useRef, useEffect, useState } from "react";
 import { useLanguage } from "../i18n/LanguageContext";
 import MessageBubble from "./MessageBubble";
 import StarterQuestions from "./StarterQuestions";
-import Wordmark from "./Wordmark";
 import type { Message } from "../types";
 
 interface ChatPanelProps {
@@ -59,7 +58,13 @@ export default function ChatPanel({ messages, isLoading, onStarterSelect, onRetr
     >
       {isEmpty ? (
         <div className="welcome-state">
-          <Wordmark large />
+          <img
+            className="welcome-mascot"
+            src="/brand/mascot/welcome.svg"
+            alt=""
+            width={150}
+            height={116}
+          />
           <h2 className="welcome-title">{t("welcomeTitle")}</h2>
           <p className="welcome-subtitle">{t("welcomeSubtitle")}</p>
           <p className="welcome-hint">{t("welcomeHint")}</p>
@@ -80,6 +85,7 @@ export default function ChatPanel({ messages, isLoading, onStarterSelect, onRetr
             ))}
           {isLoading && (
             <div className="message-row message-ai" role="status" aria-live="polite">
+              <img className="message-avatar" src="/brand/ui/assistant-avatar.svg" alt="" width={32} height={32} />
               <div className="message-content-wrapper">
                 <div className="message-bubble bubble-ai">
                   <div className="typing-indicator" id="typing-indicator">

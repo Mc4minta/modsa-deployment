@@ -3,13 +3,17 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from api.admin import router as admin_router
 from api.chat import router as chat_router
 from api.health import router as health_router
 from config import get_settings
+from core.hybrid import warm_hybrid_index
 from services.ingestion_service import ingest_sources
 
 
@@ -32,6 +36,10 @@ async def lifespan(app: FastAPI):
             "status": "error",
             "reason": "startup ingestion failed",
         }
+    try:
+        warm_hybrid_index(settings)
+    except Exception:
+        logger.exception("Hybrid index warm-up failed")
     yield
 
 
@@ -41,6 +49,17 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def handle_validation_error(request: Request, exc: RequestValidationError):
+    if request.url.path.rstrip("/") == "/chat/ask":
+        # Validation errors include the submitted value and may contain PII.
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "Send a non-empty question without personal information or secrets."},
+        )
+    return await request_validation_exception_handler(request, exc)
 
 settings = get_settings()
 app.add_middleware(

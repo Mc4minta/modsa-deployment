@@ -189,7 +189,7 @@ export default function Sidebar({
       >
         <div className="sidebar-header">
           <div className="sidebar-brand">
-            <Wordmark />
+            <Wordmark withIcon />
             <span className="sidebar-tagline">{t("appTagline")}</span>
           </div>
           <button
@@ -234,6 +234,7 @@ export default function Sidebar({
 
         <div className="sidebar-footer">
           <nav className="sidebar-links" aria-label={t("footerNav")}>
+            <Link className="sidebar-link" to="/">{t("navHome")}</Link>
             <Link className="sidebar-link" to="/about">{t("navAbout")}</Link>
             <Link className="sidebar-link" to="/faq">{t("navFaq")}</Link>
             <Link className="sidebar-link" to="/privacy">{t("navPrivacy")}</Link>

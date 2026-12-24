@@ -118,6 +118,9 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
       className={`message-row ${isUser ? "message-user" : "message-ai"}`}
       id={`message-${message.id || "unknown"}`}
     >
+      {!isUser && (
+        <img className="message-avatar" src="/brand/ui/assistant-avatar.svg" alt="" width={32} height={32} />
+      )}
       <div className="message-content-wrapper">
         <div className={`message-bubble ${isUser ? "bubble-user" : "bubble-ai"}`}>
           {isUser ? (
@@ -153,34 +156,15 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
             >
               {copied ? (
                 <>
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path
-                      d="M3 7L6 10L11 4"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="/brand/icons/sprite.svg#check" />
                   </svg>
                   {t("copied")}
                 </>
               ) : (
                 <>
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <rect
-                      x="4.5"
-                      y="4.5"
-                      width="7"
-                      height="7"
-                      rx="1.5"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
-                    <path
-                      d="M9.5 4.5V3C9.5 2.17157 8.82843 1.5 8 1.5H3C2.17157 1.5 1.5 2.17157 1.5 3V8C1.5 8.82843 2.17157 9.5 3 9.5H4.5"
-                      stroke="currentColor"
-                      strokeWidth="1.2"
-                    />
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <use href="/brand/icons/sprite.svg#copy" />
                   </svg>
                   {t("copyMessage")}
                 </>
@@ -193,6 +177,9 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
               className="retry-button"
               onClick={() => onRetry(message.originalQuestion!)}
             >
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="/brand/icons/sprite.svg#refresh" />
+              </svg>
               {t("retryMessage")}
             </button>
           )}
@@ -203,9 +190,8 @@ export default function MessageBubble({ message, onRetry, onViewSources }: Messa
               onClick={() => onViewSources(message)}
               aria-label={`${t("viewSources")} (${sourceCount})`}
             >
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
-                <path d="M3 1.5H8.5L11 4V12.5H3V1.5Z" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
-                <path d="M8.5 1.5V4H11" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round" />
+              <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                <use href="/brand/icons/sprite.svg#document" />
               </svg>
               {t("sources")}
               <span className="count-badge">{sourceCount}</span>
