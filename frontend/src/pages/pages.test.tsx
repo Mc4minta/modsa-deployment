@@ -1,10 +1,22 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { LanguageProvider } from "../i18n/LanguageContext";
 import { ThemeProvider } from "../theme/ThemeContext";
 import AppRoutes from "../AppRoutes";
 import locales from "../i18n/locales";
+
+const guest = { required: true, configured: true, authenticated: false };
+const signedIn = { ...guest, authenticated: true, historyScope: "test-scope", expiresIn: 600 };
+const fetchMock = vi.fn();
+beforeEach(() => {
+  fetchMock.mockReset().mockImplementation(async () => Response.json(guest));
+  vi.stubGlobal("fetch", fetchMock);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
 
 function renderAt(path: string, lang?: "th" | "en") {
   if (lang) window.localStorage.setItem("modsa-lang", lang);
@@ -42,9 +54,9 @@ describe("static pages", () => {
     expect(container.querySelectorAll("details.faq-item")).toHaveLength(8);
   });
 
-  it("states what is true today on the privacy page: no accounts, AI Gateway", () => {
+  it("states what is true today on the privacy page: session cookie, AI Gateway", () => {
     const { container } = renderAt("/privacy", "en");
-    expect(container.textContent).toContain("no sign-in");
+    expect(container.textContent).toContain("session cookie");
     expect(container.textContent).toContain("KMUTT CPE AI Gateway");
   });
 
@@ -63,9 +75,10 @@ describe("static pages", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("เกี่ยวกับ MOD-SA");
   });
 
-  it("shows the chat at /chat", () => {
+  it("shows the chat when auth is explicitly disabled", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ required: false }));
     renderAt("/chat", "en");
-    expect(screen.getByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
+    expect(await screen.findByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
   });
 
   it("shows the landing page at / and redirects unknown paths there", () => {
@@ -91,44 +104,60 @@ describe("portal screens are off by default", () => {
   });
 });
 
-describe("sample login page (frontend-only mock, no real backend)", () => {
-  afterEach(() => {
-    window.localStorage.removeItem("modsa-demo-auth");
+describe("KMUTT sign-in", () => {
+  it("protects deep links even with the old demo flag and links directly to SSO", async () => {
+    localStorage.setItem("modsa-demo-auth", "demo");
+    const { container } = renderAt("/chat", "en");
+    expect(await screen.findByRole("link", { name: "Continue with KMUTT" })).toHaveAttribute("href", "/api/auth/login");
+    expect(screen.getByRole("note")).toHaveTextContent("AI Gateway");
+    expect(container.querySelector("input, #chat-input")).toBeNull();
+    expect(localStorage.getItem("modsa-demo-auth")).toBeNull();
   });
 
-  it("has no password field and shows a domain error for a non-KMUTT email", () => {
-    const { container } = renderAt("/login", "en");
-    expect(container.querySelector('input[type="password"]')).toBeNull();
-    const emailInput = screen.getByLabelText("KMUTT email");
-    fireEvent.change(emailInput, { target: { value: "someone@gmail.com" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continue with KMUTT" }));
-    expect(screen.getByRole("alert").textContent).toContain("@kmutt.ac.th");
+  it("does not offer a broken sign-in when credentials are missing", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ ...guest, configured: false }));
+    renderAt("/login", "th");
+    expect(await screen.findByRole("alert")).toHaveTextContent("ยังเข้าสู่ระบบด้วยบัญชี มจธ. ไม่ได้");
+    expect(screen.queryByRole("link", { name: "ดำเนินการต่อด้วย KMUTT" })).toBeNull();
   });
 
-  it("signs in with a valid KMUTT email, redirects to /chat, and shows a sign-out control", () => {
+  it("explains the registered website requirement on localhost even with credentials", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json({ ...guest, originMatches: false }));
     renderAt("/login", "en");
-    fireEvent.change(screen.getByLabelText("KMUTT email"), { target: { value: "student@kmutt.ac.th" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continue with KMUTT" }));
-    expect(screen.getByLabelText("Ask MOD-SA anything about student affairs...")).not.toBeNull();
-    expect(window.localStorage.getItem("modsa-demo-auth")).toBe("student@kmutt.ac.th");
-    const signOutButton = screen.getByRole("button", { name: "Sign out" });
-    expect(signOutButton).not.toBeNull();
-    fireEvent.click(signOutButton);
-    expect(window.localStorage.getItem("modsa-demo-auth")).toBeNull();
+    expect(await screen.findByRole("alert")).toHaveTextContent("registered MOD-SA website");
+    expect(screen.queryByRole("link", { name: "Continue with KMUTT" })).toBeNull();
+  });
+
+  it("clears the current chat history only after successful server logout", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(signedIn));
+    sessionStorage.setItem("modsa-chats:test-scope", "{}");
+    renderAt("/login", "en");
+    const button = await screen.findByRole("button", { name: "Sign out" });
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 503 }));
+    fireEvent.click(button);
+    expect(await screen.findByText(/Sign-out failed/)).toBeInTheDocument();
+    expect(sessionStorage.getItem("modsa-chats:test-scope")).toBeTruthy();
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    fireEvent.click(button);
+    await screen.findByRole("link", { name: "Continue with KMUTT" });
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/logout", expect.objectContaining({ method: "POST" }));
+    expect(sessionStorage.getItem("modsa-chats:test-scope")).toBeNull();
+  });
+
+  it("removes the chat and explains session expiry on a 401", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(signedIn));
+    renderAt("/chat", "en");
+    await screen.findByRole("button", { name: "Sign out" });
+    act(() => { window.dispatchEvent(new Event("modsa:unauthorized")); });
+    expect(await screen.findByRole("alert")).toHaveTextContent("session has ended");
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("routes landing chat CTAs to /login when signed out, and to /chat once signed in", () => {
-    const { container, unmount } = renderAt("/", "en");
-    expect(container.querySelector('a.landing-chat-now[href="/login"]')).not.toBeNull();
-    expect(screen.getAllByRole("link", { name: "Start chatting" })[0]).toHaveAttribute("href", "/login");
-    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
-    unmount();
-
-    window.localStorage.setItem("modsa-demo-auth", "student@kmutt.ac.th");
-    const second = renderAt("/", "en");
-    expect(second.container.querySelector('a.landing-chat-now[href="/chat"]')).not.toBeNull();
-    expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();
+  it("routes landing links to chat after session verification", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(signedIn));
+    renderAt("/", "en");
+    await screen.findByRole("button", { name: "Sign out" });
+    expect(screen.getByRole("link", { name: "Chat now" })).toHaveAttribute("href", "/chat");
   });
 });
 
@@ -187,8 +216,10 @@ describe("landing page", () => {
 });
 
 describe("chat page accessibility basics", () => {
-  it("has exactly one h1, a skip link to the composer and a labelled sidebar", () => {
+  it("has exactly one h1, a skip link to the composer and a labelled sidebar", async () => {
+    fetchMock.mockResolvedValueOnce(Response.json(signedIn));
     const { container } = renderAt("/chat", "en");
+    await screen.findByRole("button", { name: "Sign out" });
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     expect(container.querySelector('a.skip-link[href="#chat-input"]')).not.toBeNull();
     expect(container.querySelector("#chat-input")).not.toBeNull();

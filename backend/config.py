@@ -6,7 +6,7 @@ from typing import Literal
 from urllib.parse import urlparse
 
 from dotenv import load_dotenv
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -42,6 +42,38 @@ class Settings(BaseSettings):
     jev_enabled: bool = Field(default=False, alias="JEV_ENABLED")
     jev_max_tokens: int = Field(default=1024, ge=128, le=8192, alias="JEV_MAX_TOKENS")
     chat_api_key: str | None = Field(default=None, alias="CHAT_API_KEY")
+
+    auth_enabled: bool = Field(default=False, alias="AUTH_ENABLED")
+    oidc_client_id: str = Field(default="", alias="OIDC_CLIENT_ID")
+    oidc_client_secret: SecretStr = Field(default=SecretStr(""), alias="OIDC_CLIENT_SECRET")
+    oidc_redirect_uri: str = Field(
+        default="https://modsa.project.cpe.kmutt.ac.th/",
+        alias="OIDC_REDIRECT_URI",
+    )
+    session_max_age_seconds: int = Field(default=28800, ge=60, le=28800, alias="SESSION_MAX_AGE_SECONDS")
+
+    @field_validator("oidc_redirect_uri")
+    @classmethod
+    def validate_redirect(cls, value: str) -> str:
+        uri = urlparse(value)
+        local = uri.hostname in {"localhost", "127.0.0.1"}
+        if (
+            not uri.hostname or uri.username or uri.password or "\\" in value
+            or uri.scheme not in ({"http", "https"} if local else {"https"})
+            or uri.path not in {"/api/auth/callback", "/"}
+            or uri.params or uri.query or uri.fragment
+        ):
+            raise ValueError("Use an HTTPS callback URL (HTTP only for loopback development).")
+        return value
+
+    @property
+    def auth_origin(self) -> str:
+        uri = urlparse(self.oidc_redirect_uri)
+        return f"{uri.scheme}://{uri.netloc}"
+
+    @property
+    def auth_configured(self) -> bool:
+        return bool(self.oidc_client_id.strip() and self.oidc_client_secret.get_secret_value().strip())
 
     embedding_provider: Literal["ollama", "huggingface", "openai"] = Field(
         default="ollama",
