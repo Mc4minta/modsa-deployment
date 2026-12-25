@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-import httpx
+import httpx2 as httpx
 from cachetools import TTLCache
 from fastapi.testclient import TestClient
 from joserfc import jwt

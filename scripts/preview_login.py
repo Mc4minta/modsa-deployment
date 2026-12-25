@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode
 
-import httpx
+import httpx2 as httpx
 import uvicorn
 from cachetools import TTLCache
 from fastapi import Depends, FastAPI, Request
