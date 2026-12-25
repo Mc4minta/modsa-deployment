@@ -4,6 +4,7 @@ import time
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 
+from api.auth import require_user
 from schemas.chat import AskRequest, AskResponse
 from config import get_settings
 from services.rag_service import answer_question
@@ -14,12 +15,15 @@ logger = logging.getLogger(__name__)
 
 
 def require_chat_access(x_chat_key: str | None = Header(default=None)) -> None:
-    expected = get_settings().chat_api_key
+    settings = get_settings()
+    if settings.auth_enabled:
+        return  # require_user is mandatory in SSO mode, even with an X-Chat-Key.
+    expected = settings.chat_api_key
     if expected and not secrets.compare_digest((x_chat_key or "").encode(), expected.encode()):
         raise HTTPException(status_code=401, detail="Chat access requires authorization.")
 
 
-@router.post("/ask", response_model=AskResponse, dependencies=[Depends(require_chat_access)])
+@router.post("/ask", response_model=AskResponse, dependencies=[Depends(require_user), Depends(require_chat_access)])
 def ask(request: AskRequest):
     started_at = time.perf_counter()
     try:

@@ -1,20 +1,112 @@
-# MOD-SA: KMUTT OAuth2 login, design handout
+# MOD-SA · เข้าสู่ระบบด้วยบัญชี มจธ.
 
-**Status: the real KMUTT OAuth2 flow below is DESIGN ONLY — no backend route, session
-cookie, or `require_user` check exists. Do not implement it without owner approval.**
-`CLAUDE.md` says: "KMUTT OAuth2 login is planned; do not implement it without an approved design."
+สาขา `feature/authentication` ใช้ OAuth 2.0 Authorization Code และ OpenID Connect ผ่าน AD FS ของ มจธ.
+หน้าแรก FAQ และประกาศความเป็นส่วนตัวเปิดอ่านได้ ทุกบัญชีที่ มจธ. ยืนยันสำเร็จเข้าแชทได้
+การจำกัดเฉพาะนักศึกษาปัจจุบันต้องมีนโยบายของฝั่ง มจธ. หรือ claim สถานะนักศึกษาที่เชื่อถือได้เพิ่ม
 
-**What does exist (as of 2026-12-24): a frontend-only sample/mock login screen**, built to
-preview the UI described in section 4.4 and to match the "MODSA Website Design" canvas
-(`Login.dc.html`). It is not real authentication — see §2.4 below — and nothing about the
-real OAuth2 flow (§4) is implemented. Keep this status banner and §2.4 in sync with the code
-whenever either changes.
+## เปิดใช้บน VM
 
-This file is a self-contained handout for a Claude chat (or a new engineer) who has not seen
-the repo. It explains what the system is **today**, what is decided, what is unknown, and the
-proposed design. Facts marked **VERIFIED** were checked on the real VM; **UNKNOWN** and
-`TODO(owner)` items must not be guessed. Never put secrets (client secret, session secret,
-API keys, `.env` contents) in chat, commits or screenshots.
+เพิ่มสองบรรทัดนี้ในไฟล์ `.env` เดิมที่อยู่ข้าง `docker-compose.yml` บน VM ใส่ค่าจริงในเครื่องและเก็บค่า RAG เดิมไว้
+
+```dotenv
+OIDC_CLIENT_ID=
+OIDC_CLIENT_SECRET=
+```
+
+Compose เปิดระบบล็อกอินให้โดยอัตโนมัติ ส่วนไฟล์ local override ปิดระบบล็อกอินสำหรับทดสอบบน loopback
+หลังรวม PR ให้สร้างทั้งสองบริการใหม่จากโฟลเดอร์หลักบน VM
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build backend nginx
+docker compose -f docker-compose.yml -f docker-compose.prod.yml exec nginx nginx -t
+```
+
+ตรวจ `/api/auth/me` บนโดเมนจริง ค่า `required`, `configured` และ `originMatches` ต้องเป็น true
+ถ้ายังไม่ได้ใส่ค่า Client ครบ ระบบจะปิดการเข้าแชท
+
+## ทดสอบในเครื่อง
+
+เจ้าหน้าที่ มจธ. ยืนยัน Redirect URI เป็น `https://modsa.project.cpe.kmutt.ac.th/` รวมเครื่องหมาย / ท้าย URL
+Client ID และ Client Secret ใช้ระบุแอปและยืนยันตัวตนของ backend แต่ไม่ได้เปลี่ยนโดเมนที่ มจธ. ส่งผลกลับ
+เมื่อเปิดจาก localhost คุกกี้เริ่มล็อกอินและสถานะใน backend บนเครื่องจะไม่ตามไปที่โดเมนมหาวิทยาลัย
+ระบบจึงไม่เริ่มล็อกอินจริงเมื่อชื่อโฮสต์ไม่ตรงกับที่ตั้งไว้
+
+**ทดลองได้ทันทีโดยไม่ใช้ข้อมูลจริง** รันจากโฟลเดอร์หลักหลังติดตั้ง dependencies ของทั้งสองฝั่ง
+
+```powershell
+npm --prefix frontend run build
+.\backend\.venv\Scripts\python.exe scripts/preview_login.py
+```
+
+เปิด [หน้าทดลอง](http://127.0.0.1:5174/login) กดปุ่มเข้าสู่ระบบ แล้วลองส่งคำถามและออกจากระบบ
+สคริปต์นี้รันเฉพาะบน loopback มีผู้ให้บริการจำลองและคำตอบตัวอย่าง
+ใช้ Authlib ตรวจ ID token ที่เซ็นด้วยกุญแจชั่วคราวในเครื่องและคุกกี้อายุ 15 นาที
+ไม่ใช้บัญชี มจธ. ไม่เรียก AI และไม่มีสิทธิ์เข้าถึง API แชทของเซิร์ฟเวอร์หลัก
+ถ้าเปลี่ยน UI ให้ build ใหม่แล้วรันสคริปต์ใหม่
+
+**ตั้งค่าบนเครื่องสำหรับ client จริง** เปิด `backend/.env` แล้วใส่เฉพาะ Client ID และ Client Secret ในช่องว่างด้านล่าง
+คงค่าของ RAG เดิมและรีสตาร์ต backend หลังแก้ไข ห้ามใส่ secret ในไฟล์ตัวอย่างหรือ `VITE_*`
+
+```dotenv
+AUTH_ENABLED=true
+OIDC_CLIENT_ID=
+OIDC_CLIENT_SECRET=
+OIDC_REDIRECT_URI=https://modsa.project.cpe.kmutt.ac.th/
+SESSION_MAX_AGE_SECONDS=28800
+```
+
+ถ้าต้องการทดสอบบัญชีจริงจาก localhost ให้ขอ มจธ. เพิ่ม Redirect URI สำหรับพัฒนา เช่น
+`https://localhost:5173/api/auth/callback` หากนโยบายอนุญาต แล้วตั้งค่า HTTPS ด้วยใบรับรองที่เบราว์เซอร์เชื่อถือ
+และเปลี่ยน OIDC_REDIRECT_URI เฉพาะเครื่องให้ตรงทุกตัว Vite ปัจจุบันใช้ HTTP และส่ง `/api` ไปยังพอร์ต 8000
+การทดสอบนี้ไม่จำเป็นสำหรับเว็บจำลอง
+
+## เส้นทางที่มหาวิทยาลัยลงทะเบียน
+
+ค่าที่ใช้ทั้งตอนเริ่มล็อกอินและแลก code คือ `https://modsa.project.cpe.kmutt.ac.th/`
+เมื่อเบราว์เซอร์กลับมาที่ `/?code=…&state=…` Nginx จะแปลงเส้นทางภายในไปยัง `/api/auth/callback`
+และส่งต่อให้ FastAPI ที่ `/auth/callback` โดยไม่ส่ง query ให้ React ส่วน `/` ปกติยังเปิดหน้าแรก
+การตั้งค่าใน branch นี้มีผลบนเครื่องเท่านั้น ยังไม่มีการเปลี่ยนเว็บจริง
+
+## การทำงานและจุดตรวจรับ
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant B as MOD-SA API
+    participant K as KMUTT AD FS
+    U->>B: GET /api/auth/me
+    B-->>U: required, configured, authenticated
+    U->>B: GET /api/auth/login
+    B-->>U: Temporary HttpOnly cookie + redirect
+    U->>K: Authorize with state, nonce, PKCE S256
+    K-->>U: Redirect to registered URI with code and state
+    U->>B: GET /?code=...&state=... with cookie
+    B->>K: Exchange code with client secret and verifier
+    K-->>B: Tokens
+    B->>B: Validate ID token against issuer, JWKS, audience, nonce and expiry
+    B-->>U: Session cookie + redirect to /chat
+    U->>B: POST /api/chat/ask
+    B-->>U: Answer or 401 if session expired
+    U->>B: POST /api/auth/logout
+    B-->>U: Revoke session, clear cookies, 204
+```
+
+- เปิดหน้าต่างส่วนตัว เข้า `/chat` ต้องไป `/login` และเรียก `GET /api/auth/me` ได้ required และ configured เป็น true, authenticated เป็น false
+- กดดำเนินการต่อด้วย KMUTT ตรวจชื่อโฮสต์ `auth.kmutt.ac.th` ก่อนกรอกรหัสผ่าน
+  เมื่อกลับมา `/chat` ค่า authenticated ต้องเป็น true ลองถามคำถามทั่วไปโดยไม่ใส่ข้อมูลส่วนบุคคล
+  หากยกเลิกหรือ token ไม่ผ่านการตรวจ เว็บจะแจ้งให้ลองใหม่โดยไม่แสดงค่าที่ส่งกลับจากผู้ให้บริการ
+- ออกจากระบบแล้วเปิด `/chat` อีกครั้ง ต้องกลับไปหน้าเข้าสู่ระบบ การออกจาก MOD-SA ไม่มีผลต่อ SSO ของมหาวิทยาลัย
+- ใช้ worker เดียวตาม Dockerfile สถานะรอล็อกอินมีอายุ 10 นาที session สูงสุด 8 ชั่วโมง
+  เก็บใน RAM แบบจำกัดจำนวน รีสตาร์ตแล้วต้องล็อกอินใหม่ ไม่มีการส่ง token หรือข้อมูลผู้ใช้จาก SSO ไปยัง RAG
+  ประวัติแชทแยกตามแท็บและรอบล็อกอินด้วย sessionStorage
+- ดู [metadata ของ มจธ.](https://auth.kmutt.ac.th/adfs/.well-known/openid-configuration) และ [ข้อกำหนดตรวจ ID token](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation)
+  ใช้ scope `openid` และ `client_secret_post` โดย token endpoint ตาม metadata ลงท้ายด้วย `/token/`
+  การเปิดสิทธิ์สำหรับ client จริงและการรองรับ PKCE ต้องตรวจในรอบทดสอบกับ มจธ.
+
+---
+
+<details>
+<summary>เอกสารออกแบบเดิมก่อนพัฒนา เก็บไว้เพื่ออ้างอิงเท่านั้น</summary>
 
 ## 1. What MOD-SA is
 
@@ -265,3 +357,5 @@ Do not guess these:
 Paste this file, then ask for one of: a review of the design; the request email/ticket text
 for KMUTT IT; a Thai-language summary for stakeholders; a task breakdown; or the
 implementation of a single step from section 6 once the owner has approved the design.
+
+</details>

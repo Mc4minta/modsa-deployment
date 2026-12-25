@@ -222,6 +222,13 @@ frontend limit is the binding one.)
 
 ## 9b. Production start
 
+Before the first upgrade, add `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` to the existing
+VM `.env` beside `docker-compose.yml`. The registered redirect defaults to
+`https://modsa.project.cpe.kmutt.ac.th/`. Rebuild both services and verify
+`/api/auth/me` returns `required`, `configured` and `originMatches` as true on the public HTTPS site.
+With missing credentials, chat returns 401. See [login checks](docs/auth-design.md).
+The local override disables SSO for the loopback checks in section 6.
+
 Production publishes port 80 with the prod override (the local override binds
 `127.0.0.1:8080` for testing only):
 

@@ -8,7 +8,7 @@
 import type { AskQuestionResponse, HistoryTurn, Source } from "../types";
 
 const configuredApiUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
-const API_URL = configuredApiUrl || (import.meta.env.DEV ? "http://localhost:8000" : "/api");
+const API_URL = configuredApiUrl || "/api";
 const DEFAULT_TIMEOUT_MS = 45_000;
 const MAX_ANSWER_LENGTH = 100_000;
 export const MAX_DOC_IDS = 10; // keep in sync with MAX_PINNED_DOC_IDS in backend/schemas/chat.py
@@ -254,6 +254,7 @@ export async function askQuestion(
       throw new ApiError("Unable to reach the server.", { code: "NETWORK", cause: error });
     }
 
+    if (response.status === 401) window.dispatchEvent(new Event("modsa:unauthorized"));
     let body: unknown = null;
     const contentType = response.headers.get("content-type") || "";
     if (contentType.includes("application/json")) {

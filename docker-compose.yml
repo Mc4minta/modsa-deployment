@@ -9,6 +9,7 @@ services:
       CHROMA_DIR: /app/chroma_db
       RAG_SOURCE_PATHS: /app/data/chunks
       APP_HOST: 0.0.0.0
+      AUTH_ENABLED: "true"
     volumes:
       - ./data/chroma:/app/chroma_db
     healthcheck:

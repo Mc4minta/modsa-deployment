@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from api.admin import router as admin_router
+from api.auth import router as auth_router
 from api.chat import router as chat_router
 from api.health import router as health_router
 from config import get_settings
@@ -22,6 +23,18 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
 logger = logging.getLogger(__name__)
+
+
+class RedactAuthQuery(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        # Uvicorn access log args: client, method, path with query, version, status.
+        if isinstance(record.args, tuple) and len(record.args) == 5:
+            client, method, path, version, status = record.args
+            record.args = (client, method, str(path).partition("?")[0], version, status)
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(RedactAuthQuery())
 
 
 @asynccontextmanager
@@ -72,5 +85,6 @@ app.add_middleware(
 )
 
 app.include_router(chat_router)
+app.include_router(auth_router)
 app.include_router(health_router)
 app.include_router(admin_router)

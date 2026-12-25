@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import { useInView } from "../hooks/useInView";
-import { useDemoAuth } from "../hooks/useDemoAuth";
 import { useScrollProgress } from "../hooks/useScrollProgress";
 import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion";
 import LanguageSwitcher from "../components/LanguageSwitcher";
@@ -23,7 +22,7 @@ const FEATURES = [
   { icon: "welfare", titleKey: "landingFeature3Title", bodyKey: "landingFeature3Body" },
 ];
 
-export default function LandingPage() {
+export default function LandingPage({ signOut, canChat }: { signOut?: () => void; canChat: boolean }) {
   const { t } = useLanguage();
   const features = useInView<HTMLDivElement>();
   const noAccounts = useInView<HTMLDivElement>();
@@ -31,12 +30,9 @@ export default function LandingPage() {
   const footerRef = useRef<HTMLElement>(null);
   const landingRef = useRef<HTMLDivElement>(null);
   const { progress, scrollY } = useScrollProgress(landingRef);
-  const { email: demoEmail, signOut } = useDemoAuth();
   const reducedMotion = usePrefersReducedMotion();
   const parallaxY = reducedMotion ? 0 : scrollY;
-  // Matches the design canvas: every "chat now" CTA routes through sign-in first;
-  // once demo-signed-in (see docs/auth-design.md §2.4) they go straight to /chat.
-  const chatHref = demoEmail ? "/chat" : "/login";
+  const chatHref = canChat ? "/chat" : "/login";
 
   useEffect(() => {
     const previous = document.title;
@@ -77,7 +73,7 @@ export default function LandingPage() {
             <a href="#features">{t("landingNavFeatures")}</a>
             <Link to="/faq">{t("navFaq")}</Link>
             <a href="#contact">{t("landingNavContact")}</a>
-            {demoEmail && (
+            {signOut && (
               <button type="button" className="landing-signout-link" onClick={signOut}>
                 {t("loginSignOut")}
               </button>

@@ -20,7 +20,7 @@ Browser ──► https://modsa.project.cpe.kmutt.ac.th/
 ```
 
 The browser sees one site: Nginx serves the built frontend at `/` and proxies
-only `GET /api/health` and `POST /api/chat/ask` to the backend. The backend has
+`/api/health`, `/api/chat/ask` and the KMUTT login routes under `/api/auth/`. The backend has
 no published port. Full runbook: [DEPLOYMENT.md](DEPLOYMENT.md).
 
 TODO(owner): document where TLS terminates and how traffic reaches the Nginx
@@ -66,13 +66,13 @@ Frontend:
 ```bash
 cd frontend
 npm ci
-npm run dev            # uses http://localhost:8000 when VITE_API_URL is unset
+npm run dev            # proxies /api to http://127.0.0.1:8000
 ```
 
 Tests and checks:
 
 ```bash
-cd backend && python -m unittest discover -s tests -p "test_*.py"
+cd backend && AUTH_ENABLED=false python -m unittest discover -s tests -p "test_*.py"
 cd frontend && npm run check      # lint, typecheck, tests, build
 ```
 
@@ -86,8 +86,9 @@ Backend routes (direct, local development):
 | POST | `/chat/ask` | Body `{"question":"..."}`; returns `answer` and `sources` |
 | POST | `/admin/reindex` | Requires header `X-Admin-Key` = `ADMIN_API_KEY`; deletes and rebuilds the index |
 
-In production, Nginx exposes only `GET /api/health` and `POST /api/chat/ask`
-(plus CORS `OPTIONS` preflights). Everything else, including `/admin/*`,
+Production chat requires a KMUTT session. Nginx exposes `GET /api/health`,
+`POST /api/chat/ask`, `GET /api/auth/{login,callback,me}` and `POST /api/auth/logout`.
+See [KMUTT sign-in](docs/auth-design.md) for the local preview and verification steps. Everything else, including `/admin/*`,
 `/docs`, `/redoc` and `/openapi.json`, returns a JSON 404. `/` and other
 non-`/api` paths serve the frontend (`index.html` fallback).
 
@@ -100,7 +101,9 @@ The on-prem host runs Docker Compose. The Nginx image builds the frontend
 2. Start and verify locally:
    `docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build backend nginx`
    (site and API on `http://127.0.0.1:8080`).
-3. Production: `git pull` then `docker compose up -d --build nginx`.
+3. Set `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` in the VM's root `.env`. Rebuild both services with
+   `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build backend nginx`.
+   The local override disables login for loopback testing. Production requires it.
    TODO(owner): how the public HTTPS name reaches the Nginx container.
 
 Follow [DEPLOYMENT.md](DEPLOYMENT.md) for the details, checks and rollback.
@@ -116,7 +119,7 @@ ngrok and Vercel are a legacy fallback only; `render.yml` is kept as a fallback.
 | `EMBEDDING_TIMEOUT`, `EMBEDDING_MAX_RETRIES` | VM `.env` | Also used while indexing; use tolerant values on first boot |
 | `CORS_ORIGINS` | VM `.env` | Exact browser origins; not needed for same-origin use, only for legacy/other origins |
 | `ADMIN_API_KEY` | VM `.env` | Protects `/admin/reindex` (used only inside the container) |
-| `VITE_API_URL` | Docker build arg (`nginx/Dockerfile`) | Defaults to `/api` (same origin); unset in `npm run dev` = `http://localhost:8000` |
+| `VITE_API_URL` | Docker build arg (`nginx/Dockerfile`) | Defaults to `/api` in development and production |
 | `NGROK_AUTHTOKEN`, `NGROK_DOMAIN` | VM `.env` | Legacy tunnel only |
 
 Never commit `.env` files or paste keys into issues or chat.

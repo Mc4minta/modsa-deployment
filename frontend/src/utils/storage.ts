@@ -17,9 +17,14 @@ function setStorageError(code: string, message: string): void {
   lastStorageError = { code, message, at: Date.now() };
 }
 
-function getStorage(): Storage | null {
+function storageKey(scope?: string) {
+  return scope ? `${STORAGE_KEY}:${scope}` : STORAGE_KEY;
+}
+
+function getStorage(scope?: string): Storage | null {
   try {
-    return typeof window !== "undefined" ? window.localStorage : null;
+    if (typeof window === "undefined") return null;
+    return scope ? window.sessionStorage : window.localStorage;
   } catch {
     setStorageError("UNAVAILABLE", "Browser storage is unavailable.");
     return null;
@@ -117,19 +122,19 @@ function sanitizeRecord(id: unknown, record: unknown): ChatRecord | null {
   };
 }
 
-function readAll(): Record<string, ChatRecord> {
-  const storage = getStorage();
+function readAll(scope?: string): Record<string, ChatRecord> {
+  const storage = getStorage(scope);
   if (!storage) return {};
 
   let parsed: unknown;
   try {
-    const raw = storage.getItem(STORAGE_KEY);
+    const raw = storage.getItem(storageKey(scope));
     if (!raw) return {};
     parsed = JSON.parse(raw);
   } catch {
     setStorageError("CORRUPT", "Saved chat history could not be read and was reset.");
     try {
-      storage.removeItem(STORAGE_KEY);
+      storage.removeItem(storageKey(scope));
     } catch {
       /* ignore cleanup failure */
     }
@@ -194,14 +199,14 @@ function boundedChats(chats: Record<string, ChatRecord>): Record<string, ChatRec
   return result;
 }
 
-function writeAll(chats: Record<string, ChatRecord>): StorageResult {
-  const storage = getStorage();
+function writeAll(chats: Record<string, ChatRecord>, scope?: string): StorageResult {
+  const storage = getStorage(scope);
   if (!storage) return { ok: false, error: lastStorageError };
 
   const bounded = boundedChats(chats);
   try {
     storage.setItem(
-      STORAGE_KEY,
+      storageKey(scope),
       JSON.stringify({ version: STORAGE_VERSION, chats: bounded })
     );
     lastStorageError = null;
@@ -222,13 +227,13 @@ export function generateId(): string {
  * call, not one per chat in memory (callers must only invoke this for chats
  * that actually changed).
  */
-export function saveChat(sessionId: string, messages: Message[], metadata: ChatMetadata = {}): StorageResult {
+export function saveChat(sessionId: string, messages: Message[], metadata: ChatMetadata = {}, scope?: string): StorageResult {
   if (typeof sessionId !== "string" || !sessionId || !Array.isArray(messages)) {
     setStorageError("INVALID", "Chat history was not saved because it was invalid.");
     return { ok: false, error: lastStorageError };
   }
 
-  const all = readAll();
+  const all = readAll(scope);
   const cleanMessages = sanitizeMessages(messages);
   const existing = all[sessionId] || ({} as Partial<ChatRecord>);
   const firstUser = cleanMessages.find((message) => message.role === "user");
@@ -247,7 +252,7 @@ export function saveChat(sessionId: string, messages: Message[], metadata: ChatM
         ""
       ).slice(0, 160),
     })!,
-  });
+  }, scope);
   return result;
 }
 
@@ -256,14 +261,14 @@ export function loadChat(sessionId: string): Message[] {
   return record ? record.messages : [];
 }
 
-export function loadChats(): Record<string, ChatRecord> {
-  return readAll();
+export function loadChats(scope?: string): Record<string, ChatRecord> {
+  return readAll(scope);
 }
 
-export function deleteChat(sessionId: string): StorageResult {
-  const all = readAll();
+export function deleteChat(sessionId: string, scope?: string): StorageResult {
+  const all = readAll(scope);
   if (Object.prototype.hasOwnProperty.call(all, sessionId)) delete all[sessionId];
-  return writeAll(all);
+  return writeAll(all, scope);
 }
 
 export function getChatList(): ChatListItem[] {
@@ -272,11 +277,11 @@ export function getChatList(): ChatListItem[] {
     .map(({ id, title, updatedAt, preview }) => ({ id, title, updatedAt, preview }));
 }
 
-export function clearAllChats(): StorageResult {
-  const storage = getStorage();
+export function clearAllChats(scope?: string): StorageResult {
+  const storage = getStorage(scope);
   if (!storage) return { ok: false, error: lastStorageError };
   try {
-    storage.removeItem(STORAGE_KEY);
+    storage.removeItem(storageKey(scope));
     lastStorageError = null;
     return { ok: true, error: null };
   } catch {

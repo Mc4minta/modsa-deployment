@@ -94,10 +94,10 @@ type ChatAction =
   | { type: "CLEAR_ALL"; chatId: string; error: StorageErrorInfo | null }
   | { type: "STORAGE_ERROR"; error: StorageErrorInfo | null };
 
-function makeInitialState(): ChatState {
+function makeInitialState(historyScope?: string): ChatState {
   let loaded: Record<string, ChatRecord> = {};
   try {
-    loaded = loadChats();
+    loaded = loadChats(historyScope);
   } catch {
     loaded = {};
   }
@@ -348,6 +348,7 @@ function errorMessageFor(error: unknown, fallback: string): string {
 }
 
 interface UseChatControllerOptions {
+  historyScope?: string;
   errorMessage?: string;
   stoppedMessage?: string;
 }
@@ -365,8 +366,8 @@ interface PendingRequestRef {
  * request; requests keep running in the background when the user navigates
  * away, and their result lands in that chat whenever it resolves.
  */
-export function useChatController({ errorMessage = "Something went wrong.", stoppedMessage = "" }: UseChatControllerOptions = {}) {
-  const [state, dispatch] = useReducer(chatReducer, undefined, makeInitialState);
+export function useChatController({ historyScope, errorMessage = "Something went wrong.", stoppedMessage = "" }: UseChatControllerOptions = {}) {
+  const [state, dispatch] = useReducer(chatReducer, historyScope, makeInitialState);
   const requestRefs = useRef<Map<string, PendingRequestRef>>(new Map());
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -386,7 +387,7 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
         updatedAt: chat.updatedAt,
         title: chat.title,
         preview: chat.preview,
-      });
+      }, historyScope);
       if (!result.ok) {
         dispatch({ type: "STORAGE_ERROR", error: result.error });
       } else {
@@ -394,7 +395,7 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
         if (stateRef.current.storageError) dispatch({ type: "STORAGE_ERROR", error: null });
       }
     });
-  }, [state.chatsById, state.activeRequests]);
+  }, [state.chatsById, state.activeRequests, historyScope]);
 
   useEffect(() => () => {
     requestRefs.current.forEach((ref) => ref.controller.abort());
@@ -503,7 +504,7 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
     const current = stateRef.current;
     requestRefs.current.get(chatId)?.controller.abort();
     requestRefs.current.delete(chatId);
-    const deleteResult = deleteStoredChat(chatId);
+    const deleteResult = deleteStoredChat(chatId, historyScope);
     if (!deleteResult.ok) dispatch({ type: "STORAGE_ERROR", error: deleteResult.error });
     const remaining = Object.values(current.chatsById)
       .filter((chat) => chat.id !== chatId)
@@ -511,19 +512,19 @@ export function useChatController({ errorMessage = "Something went wrong.", stop
     const nextChatId =
       current.activeChatId === chatId ? remaining[0]?.id || generateId() : current.activeChatId;
     dispatch({ type: "DELETE_CHAT", chatId, nextChatId });
-  }, []);
+  }, [historyScope]);
 
   const handleClearHistory = useCallback(() => {
     requestRefs.current.forEach((ref) => ref.controller.abort());
     requestRefs.current.clear();
-    const result = clearAllChats();
+    const result = clearAllChats(historyScope);
     if (!result.ok) {
       dispatch({ type: "STORAGE_ERROR", error: result.error });
       return false;
     }
     dispatch({ type: "CLEAR_ALL", chatId: generateId(), error: null });
     return true;
-  }, []);
+  }, [historyScope]);
 
   const activeChat = state.chatsById[state.activeChatId] || EMPTY_CHAT(state.activeChatId);
   return {
